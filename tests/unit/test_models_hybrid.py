@@ -93,7 +93,7 @@ def test_hybrid_backward_gradients() -> None:
     assert x.grad.abs().sum() > 0
 
     # CNN and ViT parameter gradients
-    assert model.stem.conv.conv.weight.grad is not None
+    assert model.stem.stem[0].weight.grad is not None
     assert model.encoder.blocks[0].attn.qkv.weight.grad is not None
     assert model.heads.state_head.net[2].weight.grad is not None
 
@@ -130,7 +130,7 @@ def test_hybrid_load_pretrained_cnn() -> None:
     hybrid.load_cnn_pretrained(state_dict)
 
     # Stem weights should match
-    assert torch.allclose(hybrid.stem.conv.conv.weight, cnn.stem.conv.conv.weight)
+    assert torch.allclose(hybrid.stem.stem[0].weight, cnn.stem.stem[0].weight)
 
 
 def test_hybrid_parameter_count_report() -> None:

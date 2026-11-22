@@ -43,7 +43,13 @@ export function createHeatmapLayer({
       getElevation: [riskThreshold],
     },
     onHover: onHover
-      ? (info) => onHover({ object: info.object ?? undefined, x: info.x, y: info.y })
+      ? (info: { object?: unknown; x?: unknown; y?: unknown }) => {
+          const obj =
+            info && typeof info.object === "object" && info.object !== null
+              ? (info.object as PredictionCell)
+              : undefined;
+          onHover({ object: obj, x: Number(info?.x ?? 0), y: Number(info?.y ?? 0) });
+        }
       : undefined,
   });
 }

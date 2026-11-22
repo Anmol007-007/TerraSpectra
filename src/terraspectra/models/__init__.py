@@ -49,9 +49,6 @@ from terraspectra.models.vit import (
 
 # Register standard architectures
 model_registry.register("cnn3d_v1", CNN3DClassifier)
-model_registry.register("hybrid_cnn_vit_v1", HybridCNNViT)
-model_registry.register("hybrid_cnn_vit", HybridCNNViT)
-model_registry.register("HybridCNNViT", HybridCNNViT)
 
 __all__ = [
     # 3D CNN

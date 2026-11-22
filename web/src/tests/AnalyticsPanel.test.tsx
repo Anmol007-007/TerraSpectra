@@ -4,6 +4,31 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnalyticsPanel } from "../components/panels/AnalyticsPanel";
 import { RightSidebar } from "../components/layout/RightSidebar";
 
+// Mock apiClient to avoid real network retry delays in jsdom
+vi.mock("../api/client", () => ({
+  apiClient: vi.fn().mockImplementation(async () => {
+    const mockData = await import("../api/mocks/analytics.json");
+    return mockData.default;
+  }),
+}));
+
+// Mock usePrediction to supply immediate resolved mock state
+vi.mock("../hooks/usePrediction", () => ({
+  usePrediction: () => ({
+    data: {
+      scene_id: "farm_001",
+      farm_id: "GreenValley_1000Acres",
+      timestamp: "2026-11-22T08:00:00Z",
+      forecast_horizon_days: 21,
+      hotspot_5acre_detected: true,
+      hotspot_acres: 5.2,
+      cells: [],
+    },
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
 // Mock recharts ResponsiveContainer to avoid size measuring issues in jsdom
 vi.mock("recharts", async () => {
   const original = await vi.importActual<Record<string, unknown>>("recharts");

@@ -219,6 +219,13 @@ class MultiTaskMetricCollection:
         return res
 
 
+def precision_recall_f1(preds: Tensor, targets: Tensor, num_classes: int = 3) -> dict[str, Any]:
+    """Compute precision, recall, and F1 across all classes."""
+    metrics = MetricCollection(num_classes=num_classes)
+    metrics.update(preds, targets)
+    return metrics.compute()
+
+
 def macro_f1(preds: Tensor, targets: Tensor, num_classes: int = 3) -> float:
     """Compute macro-averaged F1 score across all classes."""
     metrics = MetricCollection(num_classes=num_classes)

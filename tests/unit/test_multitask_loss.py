@@ -18,11 +18,16 @@ def test_multitask_loss_fixed_weights() -> None:
         use_uncertainty_weighting=False,
     )
 
+    raw_logits = torch.randn(b, 3, requires_grad=True)
+    raw_sev = torch.randn(b, 1, requires_grad=True)
+    raw_days = torch.randn(b, 1, requires_grad=True)
+    raw_hz = torch.randn(b, 3, requires_grad=True)
+
     outputs = {
-        "logits": torch.randn(b, 3, requires_grad=True),
-        "severity": torch.sigmoid(torch.randn(b, 1, requires_grad=True)),
-        "days_to_symptoms": torch.relu(torch.randn(b, 1, requires_grad=True)) * 30.0,
-        "horizon_logits": torch.randn(b, 3, requires_grad=True),
+        "logits": raw_logits,
+        "severity": torch.sigmoid(raw_sev),
+        "days_to_symptoms": torch.relu(raw_days) * 30.0,
+        "horizon_logits": raw_hz,
     }
 
     # Dict targets
@@ -39,10 +44,10 @@ def test_multitask_loss_fixed_weights() -> None:
     assert loss > 0.0
 
     loss.backward()
-    assert outputs["logits"].grad is not None
-    assert outputs["severity"].grad is not None
-    assert outputs["days_to_symptoms"].grad is not None
-    assert outputs["horizon_logits"].grad is not None
+    assert raw_logits.grad is not None
+    assert raw_sev.grad is not None
+    assert raw_days.grad is not None
+    assert raw_hz.grad is not None
 
     # Check logged components
     comps = loss_fn.last_components
