@@ -35,6 +35,9 @@ preprocess:  ## Run preprocessing pipeline
 train:  ## Train the model
 	$(PYTHON) -m terraspectra.training.train
 
+train-hybrid:  ## Train HybridCNNViT multi-task model
+	$(PYTHON) -m terraspectra.training.train --config configs/train_hybrid.yaml
+
 evaluate:  ## Evaluate the model
 	$(PYTHON) -m terraspectra.training.evaluate
 

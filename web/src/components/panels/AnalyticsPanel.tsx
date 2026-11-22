@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { useAnalytics } from "../../hooks/useAnalytics";
+import { useUiStore } from "../../store/uiStore";
 import { StatCard } from "../common/StatCard";
 import { Tabs } from "../common/Tabs";
-import { AcreageDistributionChart } from "../charts/AcreageDistributionChart";
+import { AcreageAtRiskChart } from "../charts/AcreageAtRiskChart";
+import { RiskThresholdSlider } from "../common/RiskThresholdSlider";
 import { EmptyState } from "../common/EmptyState";
 import { RISK_COLORS } from "../../utils/tokens";
 
@@ -16,6 +18,7 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
   onRefresh,
 }) => {
   const { data, isLoading, isError, refetch } = useAnalytics(sceneId);
+  const { riskThreshold, setRiskThreshold } = useUiStore();
   const [activeTab, setActiveTab] = useState<string>("overview");
 
   const tabs = [
@@ -116,13 +119,23 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
         </div>
       )}
 
+      {/* Interactive Risk Sensitivity Threshold Slider */}
+      <RiskThresholdSlider
+        threshold={riskThreshold}
+        onChange={setRiskThreshold}
+      />
+
       {/* Tabs */}
       <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
       {/* Tab Content */}
       {activeTab === "overview" && (
         <div className="space-y-4" data-testid="tab-overview">
-          <AcreageDistributionChart data={data.distribution} />
+          <AcreageAtRiskChart
+            data={data.distribution}
+            breakdown={data.breakdown}
+            farmId={data.farmId}
+          />
         </div>
       )}
 
@@ -177,13 +190,12 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-slate-200">{anom.label}</span>
                   <span
-                    className={`text-[10px] font-bold uppercase px-1.5 py-0.2 rounded ${
-                      anom.severity === "high"
+                    className={`text-[10px] font-bold uppercase px-1.5 py-0.2 rounded ${anom.severity === "high"
                         ? "bg-red-500/20 text-red-400"
                         : anom.severity === "medium"
-                        ? "bg-amber-500/20 text-amber-400"
-                        : "bg-blue-500/20 text-blue-400"
-                    }`}
+                          ? "bg-amber-500/20 text-amber-400"
+                          : "bg-blue-500/20 text-blue-400"
+                      }`}
                   >
                     {anom.severity}
                   </span>

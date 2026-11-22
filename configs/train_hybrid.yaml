@@ -1,0 +1,56 @@
+# Training configuration for HybridCNNViT end-to-end multi-task training
+training:
+  batch_size: 16
+  epochs: 30
+  stage1_epochs: 5
+  stage2_epochs: 25
+  lr: 0.0003
+  min_lr: 0.00001
+  layer_decay: 0.75
+  weight_decay: 0.01
+  warmup_epochs: 3
+  grad_clip_norm: 1.0
+  use_amp: true
+  amp_dtype: "float16"
+  num_workers: 0
+  seed: 42
+  device: "auto"
+
+model:
+  architecture: "hybrid_cnn_vit_v1"
+  in_channels: 1
+  depth: 32
+  patch_size: 11
+  cnn_base_channels: 16
+  d_model: 128
+  n_layers: 4
+  n_heads: 4
+  mlp_ratio: 4.0
+  vit_dropout: 0.1
+  attention_dropout: 0.1
+  stochastic_depth: 0.1
+  num_classes: 3
+  forecast_horizons: [7, 14, 21]
+  fuse_cnn_features: true
+  fusion_type: "concat"
+
+loss:
+  type: "multitask"
+  weight_state: 1.0
+  weight_severity: 0.5
+  weight_days: 0.25
+  weight_horizons: 0.25
+  use_uncertainty_weighting: false
+  focal_gamma: 2.0
+
+checkpoint:
+  save_dir: "models_store"
+  save_best_only: true
+  monitor: "val_macro_f1"
+  mode: "max"
+  patience: 10
+
+logging:
+  log_dir: "reports/runs/hybrid"
+  use_tensorboard: true
+  use_csv: true

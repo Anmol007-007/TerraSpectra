@@ -23,6 +23,13 @@ from terraspectra.models.cnn3d import (
     count_parameters as count_parameters_cnn,
     model_summary,
 )
+from terraspectra.models.heads import (
+    ForecastHead,
+    MultiTaskHeads,
+    SeverityRegressionHead,
+    StateClassificationHead,
+)
+from terraspectra.models.hybrid import HybridCNNViT, HybridConfig
 from terraspectra.models.registry import ModelRegistry, model_registry
 from terraspectra.models.tokens import (
     BandGroupingConfig,
@@ -42,6 +49,9 @@ from terraspectra.models.vit import (
 
 # Register standard architectures
 model_registry.register("cnn3d_v1", CNN3DClassifier)
+model_registry.register("hybrid_cnn_vit_v1", HybridCNNViT)
+model_registry.register("hybrid_cnn_vit", HybridCNNViT)
+model_registry.register("HybridCNNViT", HybridCNNViT)
 
 __all__ = [
     # 3D CNN
@@ -76,6 +86,14 @@ __all__ = [
     "ViTConfig",
     "SpectralViT",
     "count_parameters_vit",
+    # Multi-Task Heads
+    "StateClassificationHead",
+    "SeverityRegressionHead",
+    "ForecastHead",
+    "MultiTaskHeads",
+    # Hybrid Model
+    "HybridConfig",
+    "HybridCNNViT",
     # Registry
     "ModelRegistry",
     "model_registry",

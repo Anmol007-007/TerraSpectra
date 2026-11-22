@@ -3,16 +3,22 @@ import { apiClient } from "../api/client";
 import type { AnalyticsSummaryData } from "../types/analytics";
 import mockAnalyticsData from "../api/mocks/analytics.json";
 import { usePrediction } from "./usePrediction";
-import { computeAcreageFromCells, getDistributionFromBreakdown } from "../utils/acres";
+import { useUiStore } from "../store/uiStore";
+import {
+  computeAcreageWithThreshold,
+  getDistributionFromBreakdown,
+} from "../utils/acres";
 
 const FALLBACK_ANALYTICS = mockAnalyticsData as unknown as AnalyticsSummaryData;
 
 /**
  * Hook to retrieve and select farm analytics summary data,
- * dynamically combining live raster predictions with mock analytics scenarios.
+ * dynamically combining live raster predictions with user risk sensitivity thresholds.
  */
-export function useAnalytics(sceneId: string = "farm_001") {
+export function useAnalytics(sceneId: string = "farm_001", customThreshold?: number) {
   const { data: predictionData, isLoading: predictionLoading } = usePrediction(sceneId);
+  const storeThreshold = useUiStore((state) => state.riskThreshold);
+  const threshold = customThreshold !== undefined ? customThreshold : storeThreshold;
 
   const query = useQuery<AnalyticsSummaryData>({
     queryKey: ["analytics", sceneId],
@@ -27,11 +33,12 @@ export function useAnalytics(sceneId: string = "farm_001") {
 
   const rawData = query.data ?? FALLBACK_ANALYTICS;
 
-  // If live cell predictions exist, compute real-time acreage breakdown
+  // Compute real-time acreage breakdown based on threshold and raster cells
   let mergedData: AnalyticsSummaryData = rawData;
   if (predictionData && predictionData.cells && predictionData.cells.length > 0) {
-    const computedBreakdown = computeAcreageFromCells(
+    const computedBreakdown = computeAcreageWithThreshold(
       predictionData.cells,
+      threshold,
       predictionData.cell_size_m || 30
     );
     const distribution = getDistributionFromBreakdown(computedBreakdown);
@@ -56,5 +63,6 @@ export function useAnalytics(sceneId: string = "farm_001") {
     isError: query.isError,
     error: query.error,
     refetch: query.refetch,
+    threshold,
   };
 }

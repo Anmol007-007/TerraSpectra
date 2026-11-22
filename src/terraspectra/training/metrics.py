@@ -1,11 +1,12 @@
-"""Evaluation metrics for hyperspectral crop disease classification.
+"""Evaluation metrics for hyperspectral crop disease classification and multi-task learning.
 
 Includes Confusion Matrix, Precision, Recall, Per-Class F1, Macro-F1,
-Mean Intersection-over-Union (mIoU), and MetricCollection aggregator.
+Mean Intersection-over-Union (mIoU), RegressionMetrics (MAE, RMSE, R2), and MultiTaskMetricCollection.
 """
 
 from __future__ import annotations
 
+import math
 from typing import Any, Optional
 
 import torch
@@ -44,6 +45,50 @@ class ConfusionMatrix:
         return self.matrix.clone()
 
 
+class RegressionMetrics:
+    """Computes Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and R²."""
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.total_abs_error = 0.0
+        self.total_sq_error = 0.0
+        self.total_samples = 0
+        self.sum_targets = 0.0
+        self.sum_targets_sq = 0.0
+
+    def update(self, preds: Tensor, targets: Tensor) -> None:
+        """Update regression errors with new batch."""
+        p = preds.detach().cpu().view(-1).to(torch.float64)
+        t = targets.detach().cpu().view(-1).to(torch.float64)
+        n = p.numel()
+        if n == 0:
+            return
+
+        diff = p - t
+        self.total_abs_error += float(torch.sum(torch.abs(diff)).item())
+        self.total_sq_error += float(torch.sum(diff ** 2).item())
+        self.sum_targets += float(torch.sum(t).item())
+        self.sum_targets_sq += float(torch.sum(t ** 2).item())
+        self.total_samples += n
+
+    def compute(self) -> dict[str, float]:
+        if self.total_samples == 0:
+            return {"mae": 0.0, "rmse": 0.0, "r2": 0.0}
+
+        mae = self.total_abs_error / self.total_samples
+        rmse = math.sqrt(self.total_sq_error / self.total_samples)
+
+        # R² score calculation
+        mean_t = self.sum_targets / self.total_samples
+        ss_tot = self.sum_targets_sq - (self.total_samples * (mean_t ** 2))
+        ss_res = self.total_sq_error
+        r2 = 1.0 - (ss_res / ss_tot) if ss_tot > 1e-8 else 0.0
+
+        return {"mae": float(mae), "rmse": float(rmse), "r2": float(r2)}
+
+
 class MetricCollection:
     """Aggregates and computes complete multiclass diagnostic metrics."""
 
@@ -68,108 +113,121 @@ class MetricCollection:
         targets_cpu = targets.detach().cpu()
 
         self.cm.update(preds_cpu, targets_cpu)
+        self.total_samples += targets_cpu.numel()
         self.correct_samples += int((preds_cpu == targets_cpu).sum().item())
-        self.total_samples += int(targets_cpu.numel())
 
     def compute(self) -> dict[str, Any]:
-        """Compute precision, recall, per-class F1, macro-F1, accuracy, and mIoU."""
-        matrix = self.cm.compute().float()
-        metrics: dict[str, Any] = {}
-
-        # Overall accuracy
-        acc = self.correct_samples / max(self.total_samples, 1)
-        metrics["accuracy"] = round(acc, 4)
-
+        """Compute all classification metrics from accumulated predictions."""
+        cm = self.cm.compute()
+        precisions: list[float] = []
+        recalls: list[float] = []
         f1_scores: list[float] = []
         ious: list[float] = []
 
-        for c in range(self.num_classes):
-            name = self.class_names[c]
-            tp = matrix[c, c].item()
-            fp = matrix[:, c].sum().item() - tp
-            fn = matrix[c, :].sum().item() - tp
+        for i in range(self.num_classes):
+            tp = float(cm[i, i].item())
+            fp = float(cm[:, i].sum().item() - tp)
+            fn = float(cm[i, :].sum().item() - tp)
 
             precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
             recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
             f1 = (
-                (2.0 * precision * recall) / (precision + recall)
+                2.0 * precision * recall / (precision + recall)
                 if (precision + recall) > 0
                 else 0.0
             )
             iou = tp / (tp + fp + fn) if (tp + fp + fn) > 0 else 0.0
 
-            metrics[f"precision_{name}"] = round(precision, 4)
-            metrics[f"recall_{name}"] = round(recall, 4)
-            metrics[f"f1_{name}"] = round(f1, 4)
-            metrics[f"iou_{name}"] = round(iou, 4)
-
+            precisions.append(precision)
+            recalls.append(recall)
             f1_scores.append(f1)
             ious.append(iou)
 
-        metrics["macro_f1"] = round(sum(f1_scores) / max(len(f1_scores), 1), 4)
-        metrics["mIoU"] = round(sum(ious) / max(len(ious), 1), 4)
-        metrics["confusion_matrix"] = matrix.to(torch.int64).tolist()
+        acc = (
+            float(self.correct_samples) / float(self.total_samples)
+            if self.total_samples > 0
+            else 0.0
+        )
+        macro_prec = sum(precisions) / self.num_classes
+        macro_rec = sum(recalls) / self.num_classes
+        macro_f1_val = sum(f1_scores) / self.num_classes
+        miou = sum(ious) / self.num_classes
 
-        return metrics
+        res: dict[str, Any] = {
+            "accuracy": acc,
+            "macro_precision": macro_prec,
+            "macro_recall": macro_rec,
+            "macro_f1": macro_f1_val,
+            "mIoU": miou,
+            "confusion_matrix": cm.numpy(),
+        }
+
+        for i, name in enumerate(self.class_names):
+            res[f"precision_{name}"] = precisions[i]
+            res[f"recall_{name}"] = recalls[i]
+            res[f"f1_{name}"] = f1_scores[i]
+            res[f"iou_{name}"] = ious[i]
+
+        return res
 
 
-def precision_recall_f1(
-    preds: Tensor, targets: Tensor, num_classes: int = 3
-) -> dict[str, Any]:
-    """Compute precision, recall, and F1 score for multiclass predictions.
+class MultiTaskMetricCollection:
+    """Aggregates multi-task classification and regression metrics for HybridCNNViT."""
 
-    Args:
-        preds: Predicted class labels or logits tensor.
-        targets: Target ground-truth labels tensor.
-        num_classes: Number of distinct classes (default 3).
+    def __init__(self, num_classes: int = 3) -> None:
+        self.classification_metrics = MetricCollection(num_classes=num_classes)
+        self.severity_metrics = RegressionMetrics()
+        self.days_metrics = RegressionMetrics()
 
-    Returns:
-        Dictionary of precision, recall, and F1 per class and macro-averaged.
-    """
-    metrics = MetricCollection(num_classes=num_classes)
-    metrics.update(preds, targets)
-    res = metrics.compute()
-    return {
-        "accuracy": res["accuracy"],
-        "macro_f1": res["macro_f1"],
-        "per_class": {
-            f"class_{i}": {
-                "precision": res.get(f"precision_class_{i}", 0.0),
-                "recall": res.get(f"recall_class_{i}", 0.0),
-                "f1": res.get(f"f1_class_{i}", 0.0),
-            }
-            for i in range(num_classes)
-        },
-    }
+    def reset(self) -> None:
+        self.classification_metrics.reset()
+        self.severity_metrics.reset()
+        self.days_metrics.reset()
+
+    def update(
+        self,
+        outputs: dict[str, Tensor],
+        targets: Union[Tensor, dict[str, Tensor]],
+    ) -> None:
+        """Update all task metrics."""
+        if isinstance(targets, Tensor):
+            state_targets = targets
+            sev_targets = None
+            days_targets = None
+        else:
+            state_targets = targets["state"]
+            sev_targets = targets.get("severity")
+            days_targets = targets.get("days_to_symptoms")
+
+        self.classification_metrics.update(outputs["logits"], state_targets)
+        if sev_targets is not None and "severity" in outputs:
+            self.severity_metrics.update(outputs["severity"], sev_targets)
+        if days_targets is not None and "days_to_symptoms" in outputs:
+            self.days_metrics.update(outputs["days_to_symptoms"], days_targets)
+
+    def compute(self) -> dict[str, Any]:
+        """Compute unified metrics dict."""
+        cls_res = self.classification_metrics.compute()
+        sev_res = self.severity_metrics.compute()
+        days_res = self.days_metrics.compute()
+
+        res = dict(cls_res)
+        res["severity_mae"] = sev_res["mae"]
+        res["severity_rmse"] = sev_res["rmse"]
+        res["days_mae"] = days_res["mae"]
+        res["days_rmse"] = days_res["rmse"]
+        return res
 
 
 def macro_f1(preds: Tensor, targets: Tensor, num_classes: int = 3) -> float:
-    """Compute macro-averaged F1 score across all classes.
-
-    Args:
-        preds: Predicted class labels or logits tensor.
-        targets: Target ground-truth labels tensor.
-        num_classes: Number of distinct classes (default 3).
-
-    Returns:
-        Macro-F1 score as a float between 0.0 and 1.0.
-    """
+    """Compute macro-averaged F1 score across all classes."""
     metrics = MetricCollection(num_classes=num_classes)
     metrics.update(preds, targets)
     return float(metrics.compute()["macro_f1"])
 
 
 def per_class_f1(preds: Tensor, targets: Tensor, num_classes: int = 3) -> list[float]:
-    """Compute F1 score individually for each class index.
-
-    Args:
-        preds: Predicted class labels or logits tensor.
-        targets: Target ground-truth labels tensor.
-        num_classes: Number of distinct classes (default 3).
-
-    Returns:
-        List of F1 scores of length num_classes.
-    """
+    """Compute F1 score individually for each class index."""
     metrics = MetricCollection(num_classes=num_classes)
     metrics.update(preds, targets)
     res = metrics.compute()
@@ -177,16 +235,7 @@ def per_class_f1(preds: Tensor, targets: Tensor, num_classes: int = 3) -> list[f
 
 
 def mean_iou(preds: Tensor, targets: Tensor, num_classes: int = 3) -> float:
-    """Compute mean Intersection-over-Union (mIoU) across all classes.
-
-    Args:
-        preds: Predicted class labels or logits tensor.
-        targets: Target ground-truth labels tensor.
-        num_classes: Number of distinct classes (default 3).
-
-    Returns:
-        mIoU score as a float between 0.0 and 1.0.
-    """
+    """Compute mean Intersection-over-Union (mIoU) across all classes."""
     metrics = MetricCollection(num_classes=num_classes)
     metrics.update(preds, targets)
     return float(metrics.compute()["mIoU"])

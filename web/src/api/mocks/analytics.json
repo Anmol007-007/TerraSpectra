@@ -1,7 +1,7 @@
 {
   "sceneId": "farm_001",
   "farmId": "GreenValley_1000Acres",
-  "timestamp": "2026-11-21T08:00:00Z",
+  "timestamp": "2026-11-22T08:00:00Z",
   "forecastHorizonDays": 21,
   "totalAcres": 1000.0,
   "acresAtRisk": 23.5,
@@ -9,6 +9,7 @@
   "meanUncertainty": 0.08,
   "hotspot5AcreDetected": true,
   "hotspotAcres": 5.2,
+  "riskThreshold": 0.50,
   "breakdown": {
     "totalAcres": 1000.0,
     "healthyAcres": 920.0,
@@ -41,6 +42,20 @@
       "color": "#ef4444"
     }
   ],
+  "thresholdScenarios": {
+    "conservative_0_35": {
+      "acresAtRisk": 115.4,
+      "breakdown": { "healthyAcres": 884.6, "stressedAcres": 108.2, "diseasedAcres": 7.2 }
+    },
+    "balanced_0_50": {
+      "acresAtRisk": 80.0,
+      "breakdown": { "healthyAcres": 920.0, "stressedAcres": 74.8, "diseasedAcres": 5.2 }
+    },
+    "high_precision_0_70": {
+      "acresAtRisk": 23.5,
+      "breakdown": { "healthyAcres": 976.5, "stressedAcres": 18.3, "diseasedAcres": 5.2 }
+    }
+  },
   "anomalies": [
     {
       "id": "anom-1",

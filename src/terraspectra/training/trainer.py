@@ -1,4 +1,4 @@
-"""Full PyTorch Trainer implementation with AMP, cosine schedule, clipping, and callbacks."""
+"""Full PyTorch Trainer implementation with AMP, cosine schedule, clipping, callbacks, and hybrid training."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from torch.utils.data import DataLoader
 
 from terraspectra.core.device import select_device
 from terraspectra.training.callbacks import Callback
-from terraspectra.training.losses import FocalLoss
-from terraspectra.training.metrics import MetricCollection
+from terraspectra.training.losses import FocalLoss, MultiTaskLoss
+from terraspectra.training.metrics import MetricCollection, MultiTaskMetricCollection
 
 logger = logging.getLogger(__name__)
 
@@ -40,10 +40,53 @@ def configure_optimizers(
             decay_params.append(param)
 
     optim_groups = [
-        {"params": decay_params, "weight_decay": weight_decay},
-        {"params": no_decay_params, "weight_decay": 0.0},
+        {"params": decay_params, "weight_decay": weight_decay, "lr": lr},
+        {"params": no_decay_params, "weight_decay": 0.0, "lr": lr},
     ]
     return AdamW(optim_groups, lr=lr)
+
+
+def configure_hybrid_optimizers(
+    model: nn.Module,
+    lr: float = 3e-4,
+    weight_decay: float = 1e-2,
+    layer_decay: float = 0.75,
+) -> Optimizer:
+    """Create AdamW optimizer with layer-wise learning rate decay for HybridCNNViT.
+
+    Earlier CNN layers receive smaller LR (lr * layer_decay^2),
+    intermediate stages and adapter receive (lr * layer_decay),
+    Transformer encoder receives baseline lr,
+    and prediction heads receive higher lr (lr / layer_decay).
+    """
+    param_groups: list[dict[str, Any]] = []
+
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+
+        is_no_decay = param.ndim <= 1 or name.endswith(".bias")
+        wd = 0.0 if is_no_decay else weight_decay
+
+        # Layer-wise scaling factor
+        if "stem" in name:
+            group_lr = lr * (layer_decay ** 2)
+        elif "layer1" in name:
+            group_lr = lr * (layer_decay ** 1.5)
+        elif "layer2" in name or "adapter" in name or "cnn_proj" in name:
+            group_lr = lr * layer_decay
+        elif "encoder" in name or "pos_embed" in name or "cls_token" in name:
+            group_lr = lr
+        elif "heads" in name or "head" in name:
+            group_lr = lr / layer_decay
+        else:
+            group_lr = lr
+
+        param_groups.append(
+            {"params": [param], "weight_decay": wd, "lr": group_lr}
+        )
+
+    return AdamW(param_groups, lr=lr)
 
 
 def get_cosine_schedule_with_warmup(
@@ -66,8 +109,30 @@ def get_cosine_schedule_with_warmup(
     return LambdaLR(optimizer, lr_lambda)
 
 
+def compute_attention_statistics(attn_weights: Tensor) -> dict[str, float]:
+    """Compute mean entropy and sparsity across attention weight matrices.
+
+    Args:
+        attn_weights: Attention matrix tensor [n_layers, B, n_heads, S, S] or [B, n_heads, S, S].
+
+    Returns:
+        Dictionary with 'attn_mean_entropy' and 'attn_sparsity'.
+    """
+    with torch.no_grad():
+        w = attn_weights.detach().to(torch.float32)
+        # Avoid log(0)
+        eps = 1e-9
+        entropy = -torch.sum(w * torch.log(w + eps), dim=-1).mean()
+        # Sparsity: proportion of weights below 0.01
+        sparsity = (w < 0.01).float().mean()
+        return {
+            "attn_mean_entropy": float(entropy.item()),
+            "attn_sparsity": float(sparsity.item()),
+        }
+
+
 class Trainer:
-    """End-to-end trainer for 3D hyperspectral deep learning models."""
+    """End-to-end trainer for 3D hyperspectral and hybrid deep learning models."""
 
     def __init__(
         self,
@@ -140,8 +205,6 @@ class Trainer:
         num_batches = 0
         self.optimizer.zero_grad()
 
-        total_iterations = len(train_loader) if hasattr(train_loader, "__len__") else None
-
         for batch_idx, batch in enumerate(train_loader):
             x, y = self._extract_batch_inputs(batch)
             if self.channels_last_3d and hasattr(torch, "channels_last_3d") and x.ndim == 5:
@@ -153,8 +216,11 @@ class Trainer:
                 enabled=self.use_amp,
             ):
                 out = self.model(x)
-                logits = out["logits"] if isinstance(out, dict) else out
-                raw_loss = self.loss_fn(logits, y)
+                if isinstance(self.loss_fn, MultiTaskLoss) and isinstance(out, dict):
+                    raw_loss = self.loss_fn(out, y)
+                else:
+                    logits = out["logits"] if isinstance(out, dict) else out
+                    raw_loss = self.loss_fn(logits, y)
                 scaled_loss = raw_loss / self.gradient_accumulation_steps
 
             if self.use_amp:
@@ -162,21 +228,20 @@ class Trainer:
             else:
                 scaled_loss.backward()
 
-            is_accum_step = (
-                (batch_idx + 1) % self.gradient_accumulation_steps == 0
-                or (batch_idx + 1) == total_iterations
-            )
-
-            if is_accum_step:
+            if (batch_idx + 1) % self.gradient_accumulation_steps == 0:
                 if self.use_amp:
+                    self.scaler.unscale_(self.optimizer)
                     if self.grad_clip_norm > 0:
-                        self.scaler.unscale_(self.optimizer)
-                        nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip_norm)
+                        torch.nn.utils.clip_grad_norm_(
+                            self.model.parameters(), self.grad_clip_norm
+                        )
                     self.scaler.step(self.optimizer)
                     self.scaler.update()
                 else:
                     if self.grad_clip_norm > 0:
-                        nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip_norm)
+                        torch.nn.utils.clip_grad_norm_(
+                            self.model.parameters(), self.grad_clip_norm
+                        )
                     self.optimizer.step()
 
                 self.optimizer.zero_grad()
@@ -184,13 +249,14 @@ class Trainer:
                 if self.scheduler is not None:
                     self.scheduler.step()
 
-            loss_val = float(raw_loss.item())
-            total_loss += loss_val
+            total_loss += float(raw_loss.detach().item())
             num_batches += 1
-            self.metrics.update(logits, y)
+
+            logits_for_metrics = out["logits"] if isinstance(out, dict) else out
+            self.metrics.update(logits_for_metrics, y)
 
             for cb in self.callbacks:
-                cb.on_batch_end(self, batch_idx, loss_val)
+                cb.on_batch_end(self, batch_idx, float(raw_loss.detach().item()))
 
         train_metrics = self.metrics.compute()
         avg_loss = total_loss / max(num_batches, 1)
@@ -209,12 +275,16 @@ class Trainer:
             x, y = self._extract_batch_inputs(batch)
             with torch.amp.autocast(device_type=self.device.type, enabled=self.use_amp):
                 out = self.model(x)
-                logits = out["logits"] if isinstance(out, dict) else out
-                loss = self.loss_fn(logits, y)
+                if isinstance(self.loss_fn, MultiTaskLoss) and isinstance(out, dict):
+                    loss = self.loss_fn(out, y)
+                else:
+                    logits = out["logits"] if isinstance(out, dict) else out
+                    loss = self.loss_fn(logits, y)
 
             total_loss += float(loss.item())
             num_batches += 1
-            self.metrics.update(logits, y)
+            logits_for_metrics = out["logits"] if isinstance(out, dict) else out
+            self.metrics.update(logits_for_metrics, y)
 
         val_metrics = self.metrics.compute()
         avg_loss = total_loss / max(num_batches, 1)
@@ -277,11 +347,13 @@ class Trainer:
         epoch: int,
         metrics: Optional[dict[str, Any]] = None,
     ) -> None:
-        """Save training state checkpoint."""
+        """Save training state checkpoint with model architecture metadata."""
         p = Path(filepath)
         p.parent.mkdir(parents=True, exist_ok=True)
         checkpoint = {
             "epoch": epoch,
+            "model_class": self.model.__class__.__name__,
+            "model_config": getattr(self.model, "config", None),
             "model_state_dict": self.model.state_dict(),
             "optimizer_state_dict": self.optimizer.state_dict(),
             "metrics": metrics or {},
@@ -290,12 +362,50 @@ class Trainer:
             checkpoint["scheduler_state_dict"] = self.scheduler.state_dict()
         torch.save(checkpoint, p)
 
-    def load_checkpoint(self, filepath: str | Path) -> dict[str, Any]:
-        """Restore training state from a checkpoint file."""
+    def load_checkpoint(self, filepath: str | Path, strict: bool = True) -> dict[str, Any]:
+        """Restore training state from a checkpoint file with cross-model compatibility."""
         p = Path(filepath)
-        checkpoint = torch.load(p, map_location=self.device)
-        self.model.load_state_dict(checkpoint["model_state_dict"])
-        self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        checkpoint = torch.load(p, map_location=self.device, weights_only=False)
+        self.model.load_state_dict(checkpoint["model_state_dict"], strict=strict)
+        if "optimizer_state_dict" in checkpoint and self.optimizer is not None:
+            try:
+                self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+            except Exception as exc:
+                logger.warning("Could not restore optimizer state: %s", exc)
         if self.scheduler is not None and "scheduler_state_dict" in checkpoint:
-            self.scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
+            try:
+                self.scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
+            except Exception as exc:
+                logger.warning("Could not restore scheduler state: %s", exc)
         return checkpoint
+
+
+def train_two_stage(
+    trainer: Trainer,
+    train_loader: DataLoader[Any],
+    val_loader: Optional[DataLoader[Any]] = None,
+    stage1_epochs: int = 5,
+    stage2_epochs: int = 15,
+    stage2_lr: float = 1e-4,
+) -> list[dict[str, Any]]:
+    """Execute two-stage training schedule for Hybrid models.
+
+    Stage 1: Freeze CNN backbone and train ViT adapter & prediction heads.
+    Stage 2: Unfreeze full model and finetune end-to-end at lower learning rate.
+    """
+    logger.info("--- Starting Stage 1: Frozen CNN Backbone (%d epochs) ---", stage1_epochs)
+    if hasattr(trainer.model, "freeze_cnn_backbone"):
+        trainer.model.freeze_cnn_backbone(True)
+
+    stage1_history = trainer.fit(train_loader, val_loader, epochs=stage1_epochs)
+
+    logger.info("--- Starting Stage 2: End-to-End Fine-Tuning (%d epochs) ---", stage2_epochs)
+    if hasattr(trainer.model, "freeze_cnn_backbone"):
+        trainer.model.freeze_cnn_backbone(False)
+
+    # Adjust optimizer LR for finetuning
+    for param_group in trainer.optimizer.param_groups:
+        param_group["lr"] = stage2_lr
+
+    stage2_history = trainer.fit(train_loader, val_loader, epochs=stage2_epochs)
+    return stage1_history + stage2_history

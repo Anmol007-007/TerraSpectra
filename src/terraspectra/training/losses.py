@@ -1,12 +1,13 @@
-"""Loss functions for hyperspectral crop disease classification.
+"""Loss functions for hyperspectral crop disease classification and multi-task learning.
 
 Implements Weighted Cross-Entropy, Multiclass Focal Loss, Multiclass Dice Loss,
-and inverse frequency class weight computation for highly imbalanced disease labels.
+inverse frequency class weight computation, and MultiTaskLoss with optional Kendall
+uncertainty weighting.
 """
 
 from __future__ import annotations
 
-from typing import Optional, Sequence, Union
+from typing import Any, Optional, Sequence, Union
 
 import numpy as np
 import torch
@@ -143,3 +144,139 @@ class DiceLoss(nn.Module):
         if self.reduction == "mean":
             return dice_loss.mean()
         return dice_loss
+
+
+class MultiTaskLoss(nn.Module):
+    """Multi-task loss function for HybridCNNViT joint optimization.
+
+    Combines:
+    - State classification loss (Focal or CrossEntropy)
+    - Severity regression loss (Smooth L1 / Huber)
+    - Days-to-symptoms forecast regression loss (Smooth L1 / Huber)
+    - Binary lead-time horizon prediction loss (BCEWithLogits)
+
+    Supports Kendall & Gal homoscedastic uncertainty weighting across tasks.
+    """
+
+    def __init__(
+        self,
+        weight_state: float = 1.0,
+        weight_severity: float = 0.5,
+        weight_days: float = 0.25,
+        weight_horizons: float = 0.25,
+        focal_gamma: float = 2.0,
+        class_weights: Optional[Tensor] = None,
+        use_uncertainty_weighting: bool = False,
+    ) -> None:
+        super().__init__()
+        self.weight_state = weight_state
+        self.weight_severity = weight_severity
+        self.weight_days = weight_days
+        self.weight_horizons = weight_horizons
+        self.use_uncertainty = use_uncertainty_weighting
+
+        # Task specific loss heads
+        self.state_loss_fn = FocalLoss(alpha=class_weights, gamma=focal_gamma)
+        self.severity_loss_fn = nn.SmoothL1Loss()
+        self.days_loss_fn = nn.SmoothL1Loss()
+        self.horizons_loss_fn = nn.BCEWithLogitsLoss()
+
+        # Uncertainty weighting log-variance parameters: [state, severity, days, horizons]
+        if use_uncertainty_weighting:
+            self.log_vars = nn.Parameter(torch.zeros(4))
+        else:
+            self.register_parameter("log_vars", None)
+
+        self.last_components: dict[str, float] = {}
+
+    def forward(
+        self,
+        outputs: dict[str, Tensor],
+        targets: Union[Tensor, dict[str, Tensor]],
+    ) -> Tensor:
+        """Compute consolidated multi-task loss.
+
+        Args:
+            outputs: Model outputs dict containing 'logits', 'severity', 'days_to_symptoms', 'horizon_logits'.
+            targets: Target tensor [B] for state class, or dictionary containing:
+                - 'state': integer class labels [B]
+                - 'severity': float [B, 1] or [B] (optional)
+                - 'days_to_symptoms': float [B, 1] or [B] (optional)
+                - 'horizons': float binary indicators [B, 3] (optional)
+
+        Returns:
+            Scalar tensor representing total weighted loss.
+        """
+        device = outputs["logits"].device
+        batch_size = outputs["logits"].size(0)
+
+        # Unpack targets with robust defaults if passed as single tensor
+        if isinstance(targets, Tensor):
+            state_targets = targets
+            # Synthesize approximate targets if only state is provided
+            # state 0: sev ~0.0, days ~30d
+            # state 1: sev ~0.35, days ~21d
+            # state 2: sev ~0.85, days ~0d
+            sev_targets = torch.zeros(batch_size, 1, device=device)
+            sev_targets[state_targets == 1] = 0.35
+            sev_targets[state_targets == 2] = 0.85
+
+            days_targets = torch.full((batch_size, 1), 30.0, device=device)
+            days_targets[state_targets == 1] = 21.0
+            days_targets[state_targets == 2] = 0.0
+
+            horizon_targets = torch.zeros(batch_size, 3, device=device)
+            # 7d horizon: active if state 1 or 2
+            horizon_targets[state_targets >= 1, 0] = 1.0
+            # 14d horizon: active if state 1 or 2
+            horizon_targets[state_targets >= 1, 1] = 1.0
+            # 21d horizon: active if state 1
+            horizon_targets[state_targets == 1, 2] = 1.0
+        else:
+            state_targets = targets["state"]
+            sev_targets = targets.get("severity", torch.zeros(batch_size, 1, device=device))
+            days_targets = targets.get("days_to_symptoms", torch.zeros(batch_size, 1, device=device))
+            horizon_targets = targets.get("horizons", torch.zeros(batch_size, 3, device=device))
+
+        if sev_targets.ndim == 1:
+            sev_targets = sev_targets.unsqueeze(-1)
+        if days_targets.ndim == 1:
+            days_targets = days_targets.unsqueeze(-1)
+
+        # 1. Compute individual losses
+        loss_state = self.state_loss_fn(outputs["logits"], state_targets)
+        loss_sev = self.severity_loss_fn(outputs["severity"], sev_targets)
+        loss_days = self.days_loss_fn(outputs["days_to_symptoms"], days_targets)
+        loss_horizons = self.horizons_loss_fn(outputs["horizon_logits"], horizon_targets)
+
+        # 2. Weight aggregation
+        if self.use_uncertainty and self.log_vars is not None:
+            # Kendall & Gal: L_total = sum( 0.5 * exp(-s_i) * L_i + 0.5 * s_i )
+            prec_state = torch.exp(-self.log_vars[0])
+            prec_sev = torch.exp(-self.log_vars[1])
+            prec_days = torch.exp(-self.log_vars[2])
+            prec_horizons = torch.exp(-self.log_vars[3])
+
+            total_loss = (
+                prec_state * loss_state + 0.5 * self.log_vars[0]
+                + 0.5 * prec_sev * loss_sev + 0.5 * self.log_vars[1]
+                + 0.5 * prec_days * loss_days + 0.5 * self.log_vars[2]
+                + 0.5 * prec_horizons * loss_horizons + 0.5 * self.log_vars[3]
+            )
+        else:
+            total_loss = (
+                self.weight_state * loss_state
+                + self.weight_severity * loss_sev
+                + self.weight_days * loss_days
+                + self.weight_horizons * loss_horizons
+            )
+
+        self.last_components = {
+            "loss_total": float(total_loss.detach().item()),
+            "loss_state": float(loss_state.detach().item()),
+            "loss_severity": float(loss_sev.detach().item()),
+            "loss_days": float(loss_days.detach().item()),
+            "loss_horizons": float(loss_horizons.detach().item()),
+        }
+
+        return total_loss

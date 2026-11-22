@@ -5,6 +5,8 @@ import {
   pixelsToAcres,
   acresToPixels,
   computeAcreageFromCells,
+  computeAcreageWithThreshold,
+  exportAcreageCsv,
   getDistributionFromBreakdown,
 } from "../utils/acres";
 
@@ -46,6 +48,42 @@ describe("acres utilities", () => {
       breakdown.totalAcres,
       1
     );
+  });
+
+  it("computes acreage dynamically with continuous risk threshold", () => {
+    const cells = [
+      { risk: 0.1 },
+      { risk: 0.2 },
+      { risk: 0.4 }, // threshold=0.5 -> healthy
+      { risk: 0.6 }, // threshold=0.5 -> stressed
+      { risk: 0.8 }, // >=0.7 -> diseased
+    ];
+
+    const bd1 = computeAcreageWithThreshold(cells, 0.5, 30);
+    expect(bd1.healthyPct).toBe(60.0);
+    expect(bd1.stressedPct).toBe(20.0);
+    expect(bd1.diseasedPct).toBe(20.0);
+
+    // Lower threshold to 0.35 -> cell with 0.4 becomes stressed
+    const bd2 = computeAcreageWithThreshold(cells, 0.35, 30);
+    expect(bd2.healthyPct).toBe(40.0);
+    expect(bd2.stressedPct).toBe(40.0);
+    expect(bd2.diseasedPct).toBe(20.0);
+  });
+
+  it("generates formatted CSV acreage report", () => {
+    const breakdown = {
+      totalAcres: 1000.0,
+      healthyAcres: 920.0,
+      stressedAcres: 74.8,
+      diseasedAcres: 5.2,
+      healthyPct: 92.0,
+      stressedPct: 7.5,
+      diseasedPct: 0.5,
+    };
+    const csv = exportAcreageCsv(breakdown, "farm_001");
+    expect(csv).toContain("Farm ID,Total Acres,Healthy Acres");
+    expect(csv).toContain("farm_001,1000.0,920.0,74.8,5.2,92%,7.5%,0.5%");
   });
 
   it("handles empty cell list safely", () => {
