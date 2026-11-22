@@ -1,0 +1,12 @@
+experiment:
+  name: "ablation_hybrid"
+  model_type: "hybrid"
+  pca_components: null
+  patch_size: 11
+  band_group_size: 4
+  in_channels: 1
+  num_classes: 3
+  epochs: 20
+  learning_rate: 0.0001
+  batch_size: 32
+  notes: "Full 3D-CNN + ViT hybrid with cross-spectral multi-head attention and multi-task prediction heads."

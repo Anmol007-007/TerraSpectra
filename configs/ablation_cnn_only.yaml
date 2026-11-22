@@ -1,0 +1,12 @@
+experiment:
+  name: "ablation_cnn_only"
+  model_type: "cnn_only"
+  pca_components: null
+  patch_size: 11
+  band_group_size: 4
+  in_channels: 1
+  num_classes: 3
+  epochs: 20
+  learning_rate: 0.0003
+  batch_size: 32
+  notes: "3D-CNN backbone without transformer layers to test purely localized spatial-spectral convolution."

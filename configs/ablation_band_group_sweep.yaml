@@ -1,0 +1,12 @@
+experiment:
+  name: "ablation_band_group_sweep"
+  model_type: "hybrid"
+  pca_components: null
+  patch_size: 11
+  band_group_size_sweep: [2, 4, 8, 16]
+  in_channels: 1
+  num_classes: 3
+  epochs: 20
+  learning_rate: 0.0001
+  batch_size: 32
+  notes: "Spectral patch grouping ablation sweeping token grouping sizes 2, 4, 8, and 16 adjacent bands."

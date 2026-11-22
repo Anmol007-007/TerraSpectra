@@ -11,12 +11,14 @@ interface UiState {
   heatmapOpacity: number;
   riskThreshold: number;
   selectedZoneId: string | null;
+  selectedAnomalyId: string | null;
   sidebarOpen: boolean;
   analyticsOpen: boolean;
   toasts: ToastMessage[];
   setHeatmapOpacity: (opacity: number) => void;
   setRiskThreshold: (threshold: number) => void;
   setSelectedZoneId: (id: string | null) => void;
+  setSelectedAnomalyId: (id: string | null) => void;
   toggleSidebar: () => void;
   toggleAnalytics: () => void;
   setAnalyticsOpen: (open: boolean) => void;
@@ -29,12 +31,14 @@ export const useUiStore = create<UiState>((set) => ({
   heatmapOpacity: 0.85,
   riskThreshold: 0.5,
   selectedZoneId: null,
+  selectedAnomalyId: null,
   sidebarOpen: true,
   analyticsOpen: true,
   toasts: [],
   setHeatmapOpacity: (opacity) => set({ heatmapOpacity: opacity }),
   setRiskThreshold: (threshold) => set({ riskThreshold: threshold }),
   setSelectedZoneId: (id) => set({ selectedZoneId: id }),
+  setSelectedAnomalyId: (id) => set({ selectedAnomalyId: id }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   toggleAnalytics: () => set((state) => ({ analyticsOpen: !state.analyticsOpen })),
   setAnalyticsOpen: (open) => set({ analyticsOpen: open }),

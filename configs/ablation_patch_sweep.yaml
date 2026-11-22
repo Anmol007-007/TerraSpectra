@@ -1,0 +1,12 @@
+experiment:
+  name: "ablation_patch_sweep"
+  model_type: "hybrid"
+  pca_components: null
+  patch_size_sweep: [7, 11, 15]
+  band_group_size: 4
+  in_channels: 1
+  num_classes: 3
+  epochs: 20
+  learning_rate: 0.0001
+  batch_size: 32
+  notes: "Spatial context receptive field ablation sweeping spatial patch sizes 7x7, 11x11, and 15x15."

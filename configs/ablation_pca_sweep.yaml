@@ -1,0 +1,12 @@
+experiment:
+  name: "ablation_pca_sweep"
+  model_type: "hybrid"
+  pca_components_sweep: [16, 32, 64]
+  patch_size: 11
+  band_group_size: 4
+  in_channels: 1
+  num_classes: 3
+  epochs: 20
+  learning_rate: 0.0001
+  batch_size: 32
+  notes: "Spectral dimensionality reduction sweep comparing 16, 32, and 64 PCA components against raw bands."

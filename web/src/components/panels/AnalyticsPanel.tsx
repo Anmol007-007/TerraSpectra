@@ -7,6 +7,15 @@ import { AcreageAtRiskChart } from "../charts/AcreageAtRiskChart";
 import { RiskThresholdSlider } from "../common/RiskThresholdSlider";
 import { EmptyState } from "../common/EmptyState";
 import { RISK_COLORS } from "../../utils/tokens";
+import type { ChemicalAnomaly } from "../../types/anomalies";
+import mockAnomaliesData from "../../api/mocks/anomalies.json";
+import { AnomalyList } from "./AnomalyList";
+import { AnomalyChart } from "../charts/AnomalyChart";
+import { WavelengthBarChart } from "../charts/WavelengthBarChart";
+import { ChlorophyllIndicator } from "../indicators/ChlorophyllIndicator";
+import { WaterStressIndicator } from "../indicators/WaterStressIndicator";
+import { PriIndicator } from "../indicators/PriIndicator";
+import { AnomaliesLegend } from "../common/AnomaliesLegend";
 
 export interface AnalyticsPanelProps {
   sceneId?: string;
@@ -18,8 +27,12 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
   onRefresh,
 }) => {
   const { data, isLoading, isError, refetch } = useAnalytics(sceneId);
-  const { riskThreshold, setRiskThreshold } = useUiStore();
+  const { riskThreshold, setRiskThreshold, selectedAnomalyId, setSelectedAnomalyId } = useUiStore();
   const [activeTab, setActiveTab] = useState<string>("overview");
+  const [selectedAnomaly, setSelectedAnomaly] = useState<ChemicalAnomaly | null>(null);
+
+  const anomaliesList: ChemicalAnomaly[] = (mockAnomaliesData as unknown as ChemicalAnomaly[]);
+  const activeAnomaly = selectedAnomaly || anomaliesList.find((a) => a.id === selectedAnomalyId) || anomaliesList[0];
 
   const tabs = [
     { id: "overview", label: "Overview" },
@@ -175,43 +188,40 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
       )}
 
       {activeTab === "anomalies" && (
-        <div className="space-y-2" data-testid="tab-anomalies">
-          {data.anomalies.length === 0 ? (
-            <EmptyState
-              title="No Anomalies Detected"
-              message="Hyperspectral bands reflect standard vegetative baseline."
-            />
-          ) : (
-            data.anomalies.map((anom) => (
-              <div
-                key={anom.id}
-                className="p-2.5 bg-[#1f2a4a]/60 rounded-lg border border-[#3a506b]/40 text-xs flex flex-col space-y-1"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-200">{anom.label}</span>
-                  <span
-                    className={`text-[10px] font-bold uppercase px-1.5 py-0.2 rounded ${anom.severity === "high"
-                        ? "bg-red-500/20 text-red-400"
-                        : anom.severity === "medium"
-                          ? "bg-amber-500/20 text-amber-400"
-                          : "bg-blue-500/20 text-blue-400"
-                      }`}
-                  >
-                    {anom.severity}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                  <span>Wavelength: {anom.wavelength_nm} nm</span>
-                  <span className={anom.delta < 0 ? "text-red-400" : "text-emerald-400"}>
-                    Δ {anom.delta > 0 ? `+${anom.delta}` : anom.delta}
-                  </span>
-                </div>
-                <div className="text-[10px] text-slate-400">
-                  Affected: <span className="text-white font-semibold">{anom.affectedAcres} ac</span>
-                </div>
-              </div>
-            ))
-          )}
+        <div className="space-y-4" data-testid="tab-anomalies">
+          {/* Physiological Biomarker Indicators */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <ChlorophyllIndicator value={activeAnomaly?.indicatorType === "chlorophyll" ? activeAnomaly.deltaPercent : -25.0} />
+            <WaterStressIndicator value={activeAnomaly?.indicatorType === "water" ? activeAnomaly.deltaPercent : -18.2} />
+            <PriIndicator value={activeAnomaly?.indicatorType === "pri" ? activeAnomaly.deltaPercent : -16.7} />
+          </div>
+
+          {/* Interactive Spectral Reflectance Continuum Chart */}
+          <AnomalyChart anomaly={activeAnomaly} />
+
+          {/* Wavelength Bar Chart */}
+          <WavelengthBarChart
+            anomalies={anomaliesList}
+            selectedId={activeAnomaly?.id || null}
+            onSelect={(id) => {
+              const found = anomaliesList.find((a) => a.id === id) || null;
+              setSelectedAnomaly(found);
+              setSelectedAnomalyId(id);
+            }}
+          />
+
+          {/* Anomalies List with Filters and Tooltips */}
+          <AnomalyList
+            anomalies={anomaliesList}
+            selectedId={activeAnomaly?.id || null}
+            onSelectAnomaly={(anom) => {
+              setSelectedAnomaly(anom);
+              setSelectedAnomalyId(anom.id);
+            }}
+          />
+
+          {/* Biochemical Anomalies Legend */}
+          <AnomaliesLegend />
         </div>
       )}
     </div>

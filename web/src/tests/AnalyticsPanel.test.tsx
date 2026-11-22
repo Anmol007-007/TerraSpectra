@@ -85,7 +85,7 @@ describe("AnalyticsPanel", () => {
     const spectralTab = await screen.findByRole("tab", { name: /spectral/i });
     fireEvent.click(spectralTab);
     expect(await screen.findByTestId("tab-anomalies")).toBeInTheDocument();
-    expect(await screen.findByText(/Red-Edge Shift/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Red-Edge Shift/i)).length).toBeGreaterThan(0);
   });
 });
 

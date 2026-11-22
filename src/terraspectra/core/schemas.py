@@ -135,3 +135,46 @@ class AnalyticsSummary(_Base):
         ..., description="Acreage mapped by state ('healthy', 'stressed', 'diseased')"
     )
     anomalies: list[Anomaly] = Field(default_factory=list, description="List of detected anomalies")
+
+
+class AblationModelType(str, Enum):
+    """Model architecture variants evaluated in ablation studies."""
+
+    CNN_ONLY = "cnn_only"
+    VIT_ONLY = "vit_only"
+    HYBRID = "hybrid"
+
+
+class AblationConfig(_Base):
+    """Configuration specification for an ablation experiment run."""
+
+    name: str = Field(..., description="Unique experiment name")
+    model_type: AblationModelType = Field(..., description="Architecture archetype")
+    pca_components: int | None = Field(
+        default=None, description="Number of PCA spectral components (e.g. 16, 32, 64) or None"
+    )
+    patch_size: int = Field(default=11, description="Spatial patch dimension (7, 11, or 15)")
+    band_group_size: int = Field(default=4, description="Spectral band grouping size")
+    in_channels: int = Field(default=1, description="Input spatial-spectral channel count")
+    num_classes: int = Field(default=3, description="Number of plant health condition classes")
+    epochs: int = Field(default=20, description="Training epochs")
+    learning_rate: float = Field(default=1e-4, description="Base learning rate")
+    batch_size: int = Field(default=32, description="Batch size for training and eval")
+    notes: str = Field(default="", description="Experimental hypothesis or variation notes")
+
+
+class AblationResultRecord(_Base):
+    """Metrics and profiling outputs collected from an ablation run."""
+
+    name: str = Field(..., description="Experiment run name")
+    model_type: str = Field(..., description="Architecture evaluated")
+    pca_components: int | None = Field(default=None, description="PCA components if applied")
+    patch_size: int = Field(..., description="Spatial patch size")
+    band_group_size: int = Field(..., description="Band group size")
+    params_m: float = Field(..., description="Total model parameters in millions")
+    macro_f1: float = Field(..., description="Macro-averaged F1 test score")
+    val_loss: float = Field(..., description="Validation loss")
+    lead_time_days: float = Field(..., description="Forecast lead time capability in days")
+    latency_ms: float = Field(..., description="Average inference latency per patch in ms")
+    throughput_fps: float = Field(..., description="Inference throughput in patches/sec")
+    memory_mb: float = Field(..., description="Peak memory consumption in MB")

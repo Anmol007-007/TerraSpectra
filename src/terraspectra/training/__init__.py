@@ -66,4 +66,48 @@ __all__ = [
     "Trainer",
     "configure_optimizers",
     "get_cosine_schedule_with_warmup",
+    # Explainability & Attention Analysis
+    "AttentionHookManager",
+    "attention_rollout",
+    "compute_band_importance",
+    "extract_model_attentions",
+    "get_top_k_bands",
+    "plot_wavelength_importance",
+    "plot_spectral_attention_heatmap",
+    "save_importance_to_json",
+    "GradCAM3D",
+    "IntegratedGradients3D",
+    "save_saliency_map",
+    # Training Improvements
+    "create_cosine_restarts_scheduler",
+    "SWAManager",
+    "mixup_spectral_data",
+    "mixup_criterion",
+    "RobustSymmetricCrossEntropyLoss",
+    "HardNegativeFocalLoss",
+    "average_checkpoints",
 ]
+
+from terraspectra.training.explain import (
+    AttentionHookManager,
+    GradCAM3D,
+    IntegratedGradients3D,
+    attention_rollout,
+    compute_band_importance,
+    extract_model_attentions,
+    get_top_k_bands,
+    plot_spectral_attention_heatmap,
+    plot_wavelength_importance,
+    save_importance_to_json,
+    save_saliency_map,
+)
+from terraspectra.training.training_improvements import (
+    HardNegativeFocalLoss,
+    RobustSymmetricCrossEntropyLoss,
+    SWAManager,
+    average_checkpoints,
+    create_cosine_restarts_scheduler,
+    mixup_criterion,
+    mixup_spectral_data,
+)
+
