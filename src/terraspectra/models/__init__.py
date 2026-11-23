@@ -30,6 +30,12 @@ from terraspectra.models.heads import (
     StateClassificationHead,
 )
 from terraspectra.models.hybrid import HybridCNNViT, HybridConfig
+from terraspectra.models.temporal import (
+    SpatialSpectralTemporalHybrid,
+    TemporalConfig,
+    TemporalGRU,
+    TemporalTransformer,
+)
 from terraspectra.models.registry import ModelRegistry, model_registry
 from terraspectra.models.tokens import (
     BandGroupingConfig,
