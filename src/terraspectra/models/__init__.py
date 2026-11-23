@@ -55,6 +55,7 @@ from terraspectra.models.vit import (
 
 # Register standard architectures
 model_registry.register("cnn3d_v1", CNN3DClassifier)
+model_registry.register("temporal_hybrid_v1", SpatialSpectralTemporalHybrid)
 
 __all__ = [
     # 3D CNN
@@ -97,6 +98,11 @@ __all__ = [
     # Hybrid Model
     "HybridConfig",
     "HybridCNNViT",
+    # Temporal Models
+    "SpatialSpectralTemporalHybrid",
+    "TemporalConfig",
+    "TemporalGRU",
+    "TemporalTransformer",
     # Registry
     "ModelRegistry",
     "model_registry",

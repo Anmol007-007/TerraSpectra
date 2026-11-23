@@ -1,0 +1,197 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "zone-2",
+      "properties": {
+        "id": "zone-2",
+        "label": "Primary 5-Acre Blight Hotspot",
+        "pixel_count": 21,
+        "area_acres": 4.67,
+        "mean_risk": 0.919,
+        "max_risk": 0.95,
+        "min_risk": 0.887,
+        "centroid": [
+          77.100556,
+          28.6189739
+        ],
+        "lead_time_days": 21,
+        "severity": "critical",
+        "recommended_action": "URGENT: Deploy targeted bio-fungicide treatment across this 4.7-acre hotspot within 72h. High risk of necrotic symptom eruption in 21 days.",
+        "bbox": [
+          77.099944,
+          28.618422,
+          77.101168,
+          28.619526
+        ]
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              77.099944,
+              28.61925
+            ],
+            [
+              77.10025,
+              28.619526
+            ],
+            [
+              77.100862,
+              28.619526
+            ],
+            [
+              77.101168,
+              28.61925
+            ],
+            [
+              77.100862,
+              28.619526
+            ],
+            [
+              77.101168,
+              28.61925
+            ],
+            [
+              77.101168,
+              28.618698
+            ],
+            [
+              77.100862,
+              28.618422
+            ],
+            [
+              77.101168,
+              28.618698
+            ],
+            [
+              77.100862,
+              28.618422
+            ],
+            [
+              77.10025,
+              28.618422
+            ],
+            [
+              77.099944,
+              28.618698
+            ],
+            [
+              77.10025,
+              28.618422
+            ],
+            [
+              77.099944,
+              28.618698
+            ],
+            [
+              77.099944,
+              28.61925
+            ],
+            [
+              77.10025,
+              28.619526
+            ],
+            [
+              77.099944,
+              28.61925
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "zone-1",
+      "properties": {
+        "id": "zone-1",
+        "label": "Zone 1 (HIGH)",
+        "pixel_count": 5,
+        "area_acres": 1.11,
+        "mean_risk": 0.754,
+        "max_risk": 0.804,
+        "min_risk": 0.711,
+        "centroid": [
+          77.1057575,
+          28.6247724
+        ],
+        "lead_time_days": 21,
+        "severity": "high",
+        "recommended_action": "Dispatch scouting crew to inspect chlorophyll red-edge shift; schedule localized preventative spray.",
+        "bbox": [
+          77.105452,
+          28.624496,
+          77.106063,
+          28.625048
+        ]
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              77.105452,
+              28.624772
+            ],
+            [
+              77.105757,
+              28.625048
+            ],
+            [
+              77.106063,
+              28.624772
+            ],
+            [
+              77.105757,
+              28.625048
+            ],
+            [
+              77.106063,
+              28.624772
+            ],
+            [
+              77.105757,
+              28.624496
+            ],
+            [
+              77.106063,
+              28.624772
+            ],
+            [
+              77.105757,
+              28.624496
+            ],
+            [
+              77.105452,
+              28.624772
+            ],
+            [
+              77.105757,
+              28.624496
+            ],
+            [
+              77.105452,
+              28.624772
+            ],
+            [
+              77.105757,
+              28.625048
+            ],
+            [
+              77.105452,
+              28.624772
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

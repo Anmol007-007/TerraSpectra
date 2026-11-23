@@ -146,12 +146,13 @@ def run_temporal_training(
             loss_cls = crit_ce(outputs["logits"], targets_state)
 
             if loss_mode == "survival":
-                # Convert days to discrete intervals: 0: <=7, 1: 8-14, 2: 15-21, -1: >21
+                # Convert days to discrete intervals: 0: <=7, 1: 8-14, 2: 15-21, -1: >21 or uninfected
                 days = batch["days_to_symptoms"]
                 intervals = torch.full_like(days, -1, dtype=torch.long)
-                intervals[days <= 21] = 2
-                intervals[days <= 14] = 1
-                intervals[days <= 7] = 0
+                valid_mask = (days >= 0.0) & (days <= 21.0)
+                intervals[valid_mask & (days <= 21.0)] = 2
+                intervals[valid_mask & (days <= 14.0)] = 1
+                intervals[valid_mask & (days <= 7.0)] = 0
                 loss_forecast = crit_hazard(outputs["horizon_logits"], intervals)
             else:
                 loss_forecast = crit_ordinal(outputs["horizon_logits"], targets_horizons)

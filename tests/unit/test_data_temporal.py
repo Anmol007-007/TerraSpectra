@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
+
 import numpy as np
-import pytest
 
 from terraspectra.data.temporal import (
-    DEFAULT_HORIZONS,
     TemporalHyperspectralDataset,
     TemporalPatchSpec,
     compute_time_encoding,

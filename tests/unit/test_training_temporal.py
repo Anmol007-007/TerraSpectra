@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import torch
-import numpy as np
 import pytest
+import torch
+from scripts.train_temporal import run_temporal_training
 
 from terraspectra.training.temporal_loss import (
     DiscreteHazardSurvivalLoss,
     LeadTimeMetric,
     OrdinalForecastLoss,
 )
-from scripts.train_temporal import run_temporal_training
 
 
 def test_ordinal_forecast_loss() -> None:

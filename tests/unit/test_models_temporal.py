@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import torch
-import pytest
 
 from terraspectra.models.hybrid import HybridConfig
 from terraspectra.models.temporal import (

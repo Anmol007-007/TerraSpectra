@@ -10,9 +10,10 @@ Provides:
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Any, Callable, Literal, Sequence
+from typing import Any, Literal
 
 import numpy as np
 
@@ -22,30 +23,29 @@ try:
     from torch.utils.data import Dataset
 except ImportError:
     # Fallback mock for environments without PyTorch installed
-    class Dataset:  # type: ignore[no-redef]
-        def __len__(self) -> int:
+    class Dataset:  # type: ignore[no-redef] # noqa: D101
+        def __len__(self) -> int:  # noqa: D105
             raise NotImplementedError
-        def __getitem__(self, idx: int) -> Any:
+        def __getitem__(self, idx: int) -> Any:  # noqa: D105, ANN401
             raise NotImplementedError
 
-    class _TorchMock:
+    class _TorchMock:  # noqa: D101
         long = "long"
         float32 = "float32"
         @staticmethod
-        def from_numpy(arr: np.ndarray) -> np.ndarray:
+        def from_numpy(arr: np.ndarray) -> np.ndarray:  # noqa: D102
             return arr
         @staticmethod
-        def tensor(val: Any, dtype: Any = None) -> np.ndarray:
+        def tensor(val: Any, dtype: Any = None) -> np.ndarray:  # noqa: D102, ANN401
             return np.array(val)
         @staticmethod
-        def stack(tensors: list[Any], dim: int = 0) -> np.ndarray:
+        def stack(tensors: list[Any], dim: int = 0) -> np.ndarray:  # noqa: D102, ANN401
             return np.stack(tensors, axis=dim)
 
     torch = _TorchMock()  # type: ignore[assignment]
     Tensor = Any  # type: ignore[misc,assignment]
 
 from terraspectra.data.patches import extract_patch_with_padding
-
 
 DEFAULT_HORIZONS: tuple[int, ...] = (7, 14, 21)
 
@@ -176,6 +176,7 @@ class TemporalPatchSpec:
 
     @property
     def num_timesteps(self) -> int:
+        """Return the number of observation dates."""
         return len(self.dates)
 
 
@@ -212,9 +213,11 @@ class TemporalHyperspectralDataset(Dataset):
         self.transform = transform
 
     def __len__(self) -> int:
+        """Return the number of temporal patch specifications."""
         return len(self.specs)
 
     def __getitem__(self, idx: int) -> dict[str, Any]:
+        """Extract a multitemporal patch sequence with delta and time features."""
         spec = self.specs[idx]
 
         # 1. Extract patch for each acquisition in sequence: [K, D, H, W]
@@ -237,7 +240,8 @@ class TemporalHyperspectralDataset(Dataset):
         if self.compute_deltas and self.k > 1:
             deltas = np.diff(seq_patches, axis=0)  # [K-1, D, H, W]
         else:
-            deltas = np.zeros((0, seq_patches.shape[1], spec.patch_size, spec.patch_size), dtype=np.float32)
+            delta_shape = (0, seq_patches.shape[1], spec.patch_size, spec.patch_size)
+            deltas = np.zeros(delta_shape, dtype=np.float32)
 
         # 3. Apply temporal pooling if requested
         if self.temporal_pooling == "mean":
@@ -308,17 +312,17 @@ def temporal_split_by_dates(
 
         # Convert to uniform comparison key
         if isinstance(latest_date, (datetime, date)):
-            d_val = latest_date.timetuple().tm_yday
+            d_val = latest_date.toordinal()
         else:
             d_val = float(latest_date)
 
         if isinstance(train_end_date, (datetime, date)):
-            t_cut = train_end_date.timetuple().tm_yday
+            t_cut = train_end_date.toordinal()
         else:
             t_cut = float(train_end_date)
 
         if isinstance(val_end_date, (datetime, date)):
-            v_cut = val_end_date.timetuple().tm_yday
+            v_cut = val_end_date.toordinal()
         else:
             v_cut = float(val_end_date)
 

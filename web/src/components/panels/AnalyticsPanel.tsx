@@ -10,6 +10,7 @@ import { RISK_COLORS } from "../../utils/tokens";
 import type { ChemicalAnomaly } from "../../types/anomalies";
 import mockAnomaliesData from "../../api/mocks/anomalies.json";
 import { AnomalyList } from "./AnomalyList";
+import { ZoneList } from "./ZoneList";
 import { AnomalyChart } from "../charts/AnomalyChart";
 import { WavelengthBarChart } from "../charts/WavelengthBarChart";
 import { ChlorophyllIndicator } from "../indicators/ChlorophyllIndicator";
@@ -27,7 +28,14 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
   onRefresh,
 }) => {
   const { data, isLoading, isError, refetch } = useAnalytics(sceneId);
-  const { riskThreshold, setRiskThreshold, selectedAnomalyId, setSelectedAnomalyId } = useUiStore();
+  const {
+    riskThreshold,
+    setRiskThreshold,
+    selectedAnomalyId,
+    setSelectedAnomalyId,
+    selectedZoneId,
+    setSelectedZoneId,
+  } = useUiStore();
   const [activeTab, setActiveTab] = useState<string>("overview");
   const [selectedAnomaly, setSelectedAnomaly] = useState<ChemicalAnomaly | null>(null);
 
@@ -36,6 +44,7 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
 
   const tabs = [
     { id: "overview", label: "Overview" },
+    { id: "zones", label: "Risk Zones" },
     { id: "acreage", label: "Acreage" },
     { id: "anomalies", label: "Spectral", count: data.anomalies.length },
   ];
@@ -184,6 +193,15 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {activeTab === "zones" && (
+        <div className="space-y-4" data-testid="tab-zones">
+          <ZoneList
+            selectedZoneId={selectedZoneId}
+            onSelectZone={setSelectedZoneId}
+          />
         </div>
       )}
 

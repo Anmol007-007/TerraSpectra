@@ -45,7 +45,11 @@ def test_swa_manager() -> None:
     updated_0 = manager.on_epoch_end(0, model)
     assert not updated_0
 
-    # At SWA epoch
+    # At SWA epoch: simulate an optimizer step before scheduler step
+    loss = model(torch.randn(2, 4)).sum()
+    loss.backward()
+    opt.step()
+
     updated_2 = manager.on_epoch_end(2, model)
     assert updated_2
 

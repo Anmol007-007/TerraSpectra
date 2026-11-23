@@ -85,4 +85,10 @@ __all__ = [
     "BandDropout",
     "RandomSpatialFlip",
     "Compose",
+    "DEFAULT_HORIZONS",
+    "TemporalHyperspectralDataset",
+    "TemporalPatchSpec",
+    "compute_time_encoding",
+    "generate_multi_horizon_labels",
+    "temporal_split_by_dates",
 ]

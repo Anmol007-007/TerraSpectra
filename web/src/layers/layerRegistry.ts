@@ -7,6 +7,7 @@ import type { LayersList } from "@deck.gl/core";
 import { MOCK_FARM_BOUNDARY, MOCK_PARCELS } from "./farmBoundary";
 import { createPixelGridLayer } from "./pixelGridLayer";
 import { createGCPLayer } from "./gcpLayer";
+import { createRiskZoneLayers } from "./riskZoneLayer";
 import mockPredictionData from "../api/mocks/farm_001_result.json";
 import type { FarmPredictionResult, PredictionCell } from "../types/heatmap";
 
@@ -37,8 +38,10 @@ export interface DeckLayersOptions {
   cells?: PredictionCell[];
   selectedCell?: PredictionCell | null;
   hoveredCell?: PredictionCell | null;
+  selectedZoneId?: string | null;
   onHoverCell?: (info: { object?: PredictionCell; x: number; y: number }) => void;
   onClickCell?: (info: { object?: PredictionCell; x: number; y: number }) => void;
+  onSelectZone?: (zoneId: string | null) => void;
 }
 
 export function buildDeckLayers(
@@ -117,7 +120,19 @@ export function buildDeckLayers(
     );
   }
 
-  // 4. Ground Control Points (GCP) Calibration Markers Layer
+  // 4. Geospatial 21-Day Blight Risk Zones & 5-Acre Hotspots
+  if (visibility.zones) {
+    layers.push(
+      ...createRiskZoneLayers({
+        id: "layer-risk-zones",
+        selectedZoneId: opts.selectedZoneId,
+        onSelectZone: opts.onSelectZone,
+        visible: visibility.zones,
+      })
+    );
+  }
+
+  // 5. Ground Control Points (GCP) Calibration Markers Layer
   if (visibility.gcps) {
     layers.push(
       createGCPLayer({

@@ -10,9 +10,8 @@ Supports:
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
-from typing import Any, Literal, Sequence
+from typing import Any, Literal
 
 import torch
 import torch.nn as nn
@@ -34,7 +33,7 @@ class TemporalConfig:
         time_dim: Dimension of raw input time/DOY encodings (4).
         temporal_dropout: Dropout probability in temporal encoder (0.1).
         bidirectional: Whether GRU is bidirectional (default True).
-        fusion_mode: Fusion mode between spatial-spectral and temporal features ('concat', 'add', 'gate').
+        fusion_mode: Feature fusion ('concat', 'add', 'gate').
         num_classes: Number of disease state classes (3).
         forecast_horizons: Lead-time horizons in days ([7, 14, 21]).
         hybrid_config: Base HybridConfig for spatial-spectral feature extraction.
@@ -80,7 +79,11 @@ class TemporalGRU(nn.Module):
         )
 
         out_features = hidden_dim * self.num_directions
-        self.proj = nn.Linear(out_features, hidden_dim) if out_features != hidden_dim else nn.Identity()
+        self.proj = (
+            nn.Linear(out_features, hidden_dim)
+            if out_features != hidden_dim
+            else nn.Identity()
+        )
         self.norm = nn.LayerNorm(hidden_dim)
 
     def forward(self, x: Tensor) -> tuple[Tensor, Tensor]:
@@ -94,7 +97,7 @@ class TemporalGRU(nn.Module):
             - sequence_out: [B, K, hidden_dim]
             - pooled_out: Last step pooled representation [B, hidden_dim]
         """
-        out, h_n = self.gru(x)  # out: [B, K, hidden_dim * num_directions]
+        out, _ = self.gru(x)  # out: [B, K, hidden_dim * num_directions]
         out_proj = self.norm(self.proj(out))  # [B, K, hidden_dim]
         pooled = out_proj[:, -1, :]  # [B, hidden_dim]
         return out_proj, pooled
@@ -114,7 +117,11 @@ class TemporalTransformer(nn.Module):
     ) -> None:
         super().__init__()
         self.d_model = d_model
-        self.input_proj = nn.Linear(in_features, d_model) if in_features != d_model else nn.Identity()
+        self.input_proj = (
+            nn.Linear(in_features, d_model)
+            if in_features != d_model
+            else nn.Identity()
+        )
 
         # Learnable positional embeddings for sequence timesteps
         self.pos_embed = nn.Parameter(torch.randn(1, max_len, d_model) * 0.02)
@@ -177,7 +184,11 @@ class SpatialSpectralTemporalHybrid(nn.Module):
        - Per-horizon blight probabilities for 7, 14, 21 days.
     """
 
-    def __init__(self, config: TemporalConfig | None = None, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        config: TemporalConfig | None = None,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__()
         if config is None:
             config = TemporalConfig(**kwargs)

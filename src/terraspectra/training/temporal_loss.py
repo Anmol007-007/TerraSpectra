@@ -8,7 +8,7 @@ Provides:
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from collections.abc import Sequence
 
 import numpy as np
 import torch
@@ -142,6 +142,7 @@ class LeadTimeMetric:
         self.reset()
 
     def reset(self) -> None:
+        """Reset internal accumulator buffers."""
         self.true_lead_days: list[float] = []
         self.pred_lead_days: list[float] = []
         self.mae_errors: list[float] = []
@@ -164,8 +165,8 @@ class LeadTimeMetric:
         """
         p_days = pred_days.detach().cpu().squeeze().numpy()
         t_days = true_days.detach().cpu().squeeze().numpy()
-        p_probs = pred_horizon_probs.detach().cpu().numpy()
-        t_labels = true_horizon_labels.detach().cpu().numpy()
+        p_probs = np.atleast_2d(pred_horizon_probs.detach().cpu().numpy())
+        t_labels = np.atleast_2d(true_horizon_labels.detach().cpu().numpy())
 
         p_days = np.atleast_1d(p_days)
         t_days = np.atleast_1d(t_days)

@@ -6,6 +6,7 @@ import { Crosshair } from "./Crosshair";
 import { CoordinateReadout } from "./CoordinateReadout";
 import { buildDeckLayers } from "../layers/layerRegistry";
 import { useLayerStore } from "../store/layerStore";
+import { useUiStore } from "../store/uiStore";
 import { FARM_BOUNDS, fitBounds } from "../utils/geo";
 import { MAP_DEFAULTS } from "../utils/tokens";
 import type { PredictionCell } from "../types/heatmap";
@@ -37,6 +38,7 @@ export const MapContainer: React.FC = () => {
     setHoveredCell,
     setSelectedCell,
   } = useLayerStore();
+  const { selectedZoneId, setSelectedZoneId } = useUiStore();
 
   const handleHoverCell = useCallback(
     (info: { object?: PredictionCell }) => {
@@ -60,10 +62,22 @@ export const MapContainer: React.FC = () => {
         riskThreshold,
         hoveredCell,
         selectedCell,
+        selectedZoneId,
         onHoverCell: handleHoverCell,
         onClickCell: handleClickCell,
+        onSelectZone: setSelectedZoneId,
       }),
-    [visibility, heatmapOpacity, riskThreshold, hoveredCell, selectedCell, handleHoverCell, handleClickCell]
+    [
+      visibility,
+      heatmapOpacity,
+      riskThreshold,
+      hoveredCell,
+      selectedCell,
+      selectedZoneId,
+      handleHoverCell,
+      handleClickCell,
+      setSelectedZoneId,
+    ]
   );
 
   const handleFlyToFarm = () => {
