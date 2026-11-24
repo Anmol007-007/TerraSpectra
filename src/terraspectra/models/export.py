@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 from typing import Any, Optional
 
 import torch
 import torch.nn as nn
+
+logger = logging.getLogger(__name__)
 
 from terraspectra.core.paths import ensure_dir
 from terraspectra.models.registry import model_registry
@@ -47,7 +50,7 @@ def save_model_package(
         "version": "0.2.0",
         "arch_name": arch_name,
         "config": conf_dict,
-        "state_dict": model.state_dict(),
+        "state_dict": {k: v.cpu() for k, v in model.state_dict().items()},
         "metadata": metadata or {},
     }
 
@@ -211,5 +214,6 @@ def export_to_onnx(
         )
 
         return out_file
-    except Exception:
+    except Exception as err:
+        logger.warning("ONNX model export failed: %s", err, exc_info=True)
         return None

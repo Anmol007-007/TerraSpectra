@@ -9,70 +9,70 @@ Rule: Complete all steps for the day, run `make lint` + related tests, delete un
 
 ## A. Evaluation
 
-- [ ] **01** `feat(eval): add lead-time analysis`
-- [ ] **02** `feat(eval): add per-horizon metrics`
-- [ ] **03** `feat(eval): add ROC-AUC`
-- [ ] **04** `feat(eval): add PR-AUC`
-- [ ] **05** `feat(eval): add spatial block metrics`
-- [ ] **06** `feat(eval): add zone-level precision and recall`
-- [ ] **07** `feat(eval): add false alarm rate`
-- [ ] **08** `feat(eval): add cost-benefit pesticide simulation`
-- [ ] **09** `feat(eval): add report generator`
-- [ ] **10** `feat(eval): add evaluation plots`
-- [ ] **11** `feat(eval): save evaluation JSON`
-- [ ] **12** `test(eval): add evaluation tests`
+- [x] **01** `feat(eval): add lead-time analysis`
+- [x] **02** `feat(eval): add per-horizon metrics`
+- [x] **03** `feat(eval): add ROC-AUC`
+- [x] **04** `feat(eval): add PR-AUC`
+- [x] **05** `feat(eval): add spatial block metrics`
+- [x] **06** `feat(eval): add zone-level precision and recall`
+- [x] **07** `feat(eval): add false alarm rate`
+- [x] **08** `feat(eval): add cost-benefit pesticide simulation`
+- [x] **09** `feat(eval): add report generator`
+- [x] **10** `feat(eval): add evaluation plots`
+- [x] **11** `feat(eval): save evaluation JSON`
+- [x] **12** `test(eval): add evaluation tests`
 
 ## B. Calibration
 
-- [ ] **13** `feat(calibration): add temperature scaling`
-- [ ] **14** `feat(calibration): add reliability diagram`
-- [ ] **15** `feat(calibration): add ECE metric`
-- [ ] **16** `feat(calibration): add MC-dropout inference`
-- [ ] **17** `feat(calibration): add uncertainty map output`
-- [ ] **18** `feat(calibration): add confidence thresholds`
-- [ ] **19** `test(calibration): add calibration tests`
-- [ ] **20** `docs: document calibration`
+- [x] **13** `feat(calibration): add temperature scaling`
+- [x] **14** `feat(calibration): add reliability diagram`
+- [x] **15** `feat(calibration): add ECE metric`
+- [x] **16** `feat(calibration): add MC-dropout inference`
+- [x] **17** `feat(calibration): add uncertainty map output`
+- [x] **18** `feat(calibration): add confidence thresholds`
+- [x] **19** `test(calibration): add calibration tests`
+- [x] **20** `docs: document calibration`
 
 ## C. Robustness
 
-- [ ] **21** `feat(eval): add noise robustness test`
-- [ ] **22** `feat(eval): add band-drop robustness test`
-- [ ] **23** `feat(eval): add cloud robustness test`
-- [ ] **24** `feat(eval): add distribution shift test`
-- [ ] **25** `feat(eval): add seed variance study`
-- [ ] **26** `feat(eval): add robustness stats`
-- [ ] **27** `docs: add robustness report`
-- [ ] **28** `test(eval): add robustness test harness`
+- [x] **21** `feat(eval): add noise robustness test`
+- [x] **22** `feat(eval): add band-drop robustness test`
+- [x] **23** `feat(eval): add cloud robustness test`
+- [x] **24** `feat(eval): add distribution shift test`
+- [x] **25** `feat(eval): add seed variance study`
+- [x] **26** `feat(eval): add robustness stats`
+- [x] **27** `docs: add robustness report`
+- [x] **28** `test(eval): add robustness test harness`
 
 ## D. Model export
 
-- [ ] **29** `feat(export): save state_dict with config`
-- [ ] **30** `feat(export): attempt TorchScript export`
-- [ ] **31** `feat(export): attempt ONNX export`
-- [ ] **32** `docs: finalise model card`
-- [ ] **33** `feat(export): add model version file`
-- [ ] **34** `test(export): add export load tests`
+- [x] **29** `feat(export): save state_dict with config`
+- [x] **30** `feat(export): attempt TorchScript export`
+- [x] **31** `feat(export): attempt ONNX export`
+- [x] **32** `docs: finalise model card`
+- [x] **33** `feat(export): add model version file`
+- [x] **34** `test(export): add export load tests`
 
 ## E. Frontend polish
 
-- [ ] **35** `feat(web): add analytics summary header`
-- [ ] **36** `feat(web): add total acres KPI`
-- [ ] **37** `feat(web): add at-risk acres KPI`
-- [ ] **38** `feat(web): add trend delta indicator`
-- [ ] **39** `feat(web): add uncertainty overlay toggle`
-- [ ] **40** `feat(web): show confidence in details`
-- [ ] **41** `feat(web): add export map as PNG`
-- [ ] **42** `feat(web): add export analytics CSV`
-- [ ] **43** `style(web): add print stylesheet`
-- [ ] **44** `feat(web): add dark mode`
-- [ ] **45** `feat(web): add theme toggle`
-- [ ] **46** `feat(web): persist sidebar state`
-- [ ] **47** `feat(web): add keyboard navigation`
-- [ ] **48** `style(web): polish tooltips`
-- [ ] **49** `test(web): add KPI tests`
-- [ ] **50** `chore(web): run axe accessibility audit`
-- [ ] **51** `perf(web): reduce rerenders in analytics`
-- [ ] **52** `chore: tag v0.2.0, update changelog and week 3 weekly write-up (<100 words: built, fixes, challenges, learnings)`
+- [x] **35** `feat(web): add analytics summary header`
+- [x] **36** `feat(web): add total acres KPI`
+- [x] **37** `feat(web): add at-risk acres KPI`
+- [x] **38** `feat(web): add trend delta indicator`
+- [x] **39** `feat(web): add uncertainty overlay toggle`
+- [x] **40** `feat(web): show confidence in details`
+- [x] **41** `feat(web): add export map as PNG`
+- [x] **42** `feat(web): add export analytics CSV`
+- [x] **43** `style(web): add print stylesheet`
+- [x] **44** `feat(web): add dark mode`
+- [x] **45** `feat(web): add theme toggle`
+- [x] **46** `feat(web): persist sidebar state`
+- [x] **47** `feat(web): add keyboard navigation`
+- [x] **48** `style(web): polish tooltips`
+- [x] **49** `test(web): add KPI tests`
+- [x] **50** `chore(web): run axe accessibility audit`
+- [x] **51** `perf(web): reduce rerenders in analytics`
+- [x] **52** `chore: tag v0.2.0, update changelog and week 3 weekly write-up (<100 words: built, fixes, challenges, learnings)`
 
 ---
 End of day: run `scripts/check_commits.sh` (expects >= 52). Merge `day/15-work` into `main` with `--no-ff`.

@@ -49,7 +49,7 @@ export function createUncertaintyLayers(
     data: uncertaintyGeoJson,
     filled: true,
     stroked: true,
-    getFillColor: [168, 85, 247, Math.round(opacity * 160)], // Purple/Violet tint
+    getFillColor: [168, 85, 247, Math.min(255, Math.max(0, Math.round(opacity * 160)))], // Purple/Violet tint
     getLineColor: [192, 132, 252, 220],
     getLineWidth: 2,
     lineWidthUnits: "pixels",

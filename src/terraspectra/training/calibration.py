@@ -101,6 +101,9 @@ def compute_reliability_diagram(
     else:
         t = np.asarray(targets)
 
+    if t.ndim > 1:
+        t = np.argmax(t, axis=-1)
+
     if p.ndim > 1:
         confidences = np.max(p, axis=-1)
         predictions = np.argmax(p, axis=-1)
@@ -211,41 +214,44 @@ class MCDropoutEstimator:
             - predictive_entropy: Total predictive entropy [B]
             - mutual_information: Epistemic mutual information [B]
         """
-        enable_mc_dropout(self.model)
-        pass_probs: list[Tensor] = []
+        try:
+            enable_mc_dropout(self.model)
+            pass_probs: list[Tensor] = []
 
-        for _ in range(self.num_samples):
-            out = self.model(x)
-            logits = out["logits"] if isinstance(out, dict) else out
-            probs = F.softmax(logits, dim=-1)  # [B, C]
-            pass_probs.append(probs)
+            for _ in range(self.num_samples):
+                out = self.model(x)
+                logits = out["logits"] if isinstance(out, dict) else out
+                probs = F.softmax(logits, dim=-1)  # [B, C]
+                pass_probs.append(probs)
 
-        # Stack across passes: [K, B, C]
-        stacked = torch.stack(pass_probs, dim=0)
+            # Stack across passes: [K, B, C]
+            stacked = torch.stack(pass_probs, dim=0)
 
-        # 1. Predictive Mean Distribution
-        mean_p = torch.mean(stacked, dim=0)  # [B, C]
+            # 1. Predictive Mean Distribution
+            mean_p = torch.mean(stacked, dim=0)  # [B, C]
 
-        # 2. Epistemic Variance
-        epistemic_var = torch.var(stacked, dim=0)  # [B, C]
+            # 2. Epistemic Variance
+            epistemic_var = torch.var(stacked, dim=0)  # [B, C]
 
-        # 3. Total Predictive Entropy: H(E[p])
-        eps = 1e-8
-        total_entropy = -torch.sum(mean_p * torch.log(mean_p + eps), dim=-1)  # [B]
+            # 3. Total Predictive Entropy: H(E[p])
+            eps = 1e-8
+            total_entropy = -torch.sum(mean_p * torch.log(mean_p + eps), dim=-1)  # [B]
 
-        # 4. Expected Sample Entropy: E[H(p)] (Aleatoric uncertainty)
-        sample_entropies = -torch.sum(stacked * torch.log(stacked + eps), dim=-1)  # [K, B]
-        expected_sample_entropy = torch.mean(sample_entropies, dim=0)  # [B]
+            # 4. Expected Sample Entropy: E[H(p)] (Aleatoric uncertainty)
+            sample_entropies = -torch.sum(stacked * torch.log(stacked + eps), dim=-1)  # [K, B]
+            expected_sample_entropy = torch.mean(sample_entropies, dim=0)  # [B]
 
-        # 5. Mutual Information (Epistemic): I(y, w | x) = H(E[p]) - E[H(p)]
-        mutual_info = torch.clamp(total_entropy - expected_sample_entropy, min=0.0)  # [B]
+            # 5. Mutual Information (Epistemic): I(y, w | x) = H(E[p]) - E[H(p)]
+            mutual_info = torch.clamp(total_entropy - expected_sample_entropy, min=0.0)  # [B]
 
-        return {
-            "mean_probs": mean_p,
-            "epistemic_variance": epistemic_var,
-            "predictive_entropy": total_entropy,
-            "mutual_information": mutual_info,
-        }
+            return {
+                "mean_probs": mean_p,
+                "epistemic_variance": epistemic_var,
+                "predictive_entropy": total_entropy,
+                "mutual_information": mutual_info,
+            }
+        finally:
+            self.model.eval()
 
 
 # ---------------------------------------------------------------------------
@@ -286,6 +292,9 @@ def find_optimal_confidence_threshold(
         t = targets.detach().cpu().numpy()
     else:
         t = np.asarray(targets)
+
+    if t.ndim > 1:
+        t = np.argmax(t, axis=-1)
 
     confidences = np.max(p, axis=-1)
     predictions = np.argmax(p, axis=-1)

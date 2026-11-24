@@ -19,11 +19,17 @@ export function useKeyboardShortcuts(): void {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore key events when typing inside inputs or textareas
+      // Guard against modifier combinations (e.g. Ctrl+T, Ctrl+U, Cmd+1)
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+
+      // Ignore key events when typing inside inputs, textareas, or contentEditable
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement
+        e.target instanceof HTMLSelectElement ||
+        (e.target as HTMLElement)?.isContentEditable
       ) {
         return;
       }

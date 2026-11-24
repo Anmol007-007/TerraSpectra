@@ -67,7 +67,6 @@ export const KPISummary: React.FC<KPISummaryProps> = ({ data, isLoading = false 
         <StatCard
           title="Calibrated Confidence"
           value="94.2%"
-          unit="std"
           subtitle="ECE: 0.028 (Temperature T=1.34)"
           indicatorColor="#10b981"
           loading={isLoading}

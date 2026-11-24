@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 import numpy as np
 from sklearn.metrics import (
@@ -112,7 +112,7 @@ def compute_lead_time_analysis(
 def compute_per_horizon_metrics(
     pred_horizon_probs: np.ndarray,
     true_horizon_labels: np.ndarray,
-    horizons: list[int] = [7, 14, 21],
+    horizons: Sequence[int] = (7, 14, 21),
     threshold: float = 0.5,
 ) -> dict[str, Any]:
     """Compute precision, recall, F1, accuracy, and monotonicity per horizon.
@@ -336,15 +336,19 @@ def compute_zone_level_metrics(
         if np.sum(labeled_true == zid) >= min_pixels
     ]
 
+    # Pre-compute zone masks for efficient IoU matching
+    p_masks = {pid: (labeled_pred == pid) for pid in valid_pred_ids}
+    t_masks = {tid: (labeled_true == tid) for tid in valid_true_ids}
+
     tp_zones = 0
     matched_true = set()
 
     for pid in valid_pred_ids:
-        p_mask = labeled_pred == pid
+        p_mask = p_masks[pid]
         best_iou = 0.0
         best_tid = None
         for tid in valid_true_ids:
-            t_mask = labeled_true == tid
+            t_mask = t_masks[tid]
             intersection = np.sum(p_mask & t_mask)
             union = np.sum(p_mask | t_mask)
             iou = intersection / union if union > 0 else 0.0
@@ -488,8 +492,8 @@ def simulate_pesticide_economics(
     total_targeted_sprayed_acres = detected_acres + false_alarm_acres
     terraspectra_spray_cost = total_targeted_sprayed_acres * spray_cost_per_acre
 
-    # Successfully rescued infected acres (21-day early)
-    rescued_infected_acres = min(infected_acres, detected_acres * true_positive_rate)
+    # Successfully rescued infected acres (21-day early warning sensitivity)
+    rescued_infected_acres = min(infected_acres, infected_acres * true_positive_rate)
     unrescued_infected_acres = max(0.0, infected_acres - rescued_infected_acres)
 
     # Loss on treated portion (10% residual damage) + untreated portion (100% loss)
