@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 export interface ToastMessage {
   id: string;
@@ -14,7 +15,11 @@ interface UiState {
   selectedAnomalyId: string | null;
   sidebarOpen: boolean;
   analyticsOpen: boolean;
+  activeTab: string;
+  showUncertainty: boolean;
   toasts: ToastMessage[];
+  setTheme: (theme: "dark" | "light") => void;
+  toggleTheme: () => void;
   setHeatmapOpacity: (opacity: number) => void;
   setRiskThreshold: (threshold: number) => void;
   setSelectedZoneId: (id: string | null) => void;
@@ -22,39 +27,89 @@ interface UiState {
   toggleSidebar: () => void;
   toggleAnalytics: () => void;
   setAnalyticsOpen: (open: boolean) => void;
+  setActiveTab: (tab: string) => void;
+  toggleUncertainty: () => void;
+  setShowUncertainty: (show: boolean) => void;
   addToast: (message: string, type?: ToastMessage["type"]) => void;
   removeToast: (id: string) => void;
 }
 
-export const useUiStore = create<UiState>((set) => ({
-  theme: "dark",
-  heatmapOpacity: 0.85,
-  riskThreshold: 0.5,
-  selectedZoneId: null,
-  selectedAnomalyId: null,
-  sidebarOpen: true,
-  analyticsOpen: true,
-  toasts: [],
-  setHeatmapOpacity: (opacity) => set({ heatmapOpacity: opacity }),
-  setRiskThreshold: (threshold) => set({ riskThreshold: threshold }),
-  setSelectedZoneId: (id) => set({ selectedZoneId: id }),
-  setSelectedAnomalyId: (id) => set({ selectedAnomalyId: id }),
-  toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
-  toggleAnalytics: () => set((state) => ({ analyticsOpen: !state.analyticsOpen })),
-  setAnalyticsOpen: (open) => set({ analyticsOpen: open }),
-  addToast: (message, type = "info") => {
-    const id = Math.random().toString(36).substring(2, 9);
-    set((state) => ({
-      toasts: [...state.toasts, { id, message, type }],
-    }));
-    setTimeout(() => {
-      set((state) => ({
-        toasts: state.toasts.filter((t) => t.id !== id),
-      }));
-    }, 4000);
-  },
-  removeToast: (id) =>
-    set((state) => ({
-      toasts: state.toasts.filter((t) => t.id !== id),
-    })),
-}));
+export const useUiStore = create<UiState>()(
+  persist(
+    (set) => ({
+      theme: "dark",
+      heatmapOpacity: 0.85,
+      riskThreshold: 0.5,
+      selectedZoneId: null,
+      selectedAnomalyId: null,
+      sidebarOpen: true,
+      analyticsOpen: true,
+      activeTab: "overview",
+      showUncertainty: false,
+      toasts: [],
+      setTheme: (theme) => {
+        set({ theme });
+        if (typeof document !== "undefined") {
+          document.documentElement.setAttribute("data-theme", theme);
+          if (theme === "dark") {
+            document.documentElement.classList.add("dark");
+            document.documentElement.classList.remove("light");
+          } else {
+            document.documentElement.classList.add("light");
+            document.documentElement.classList.remove("dark");
+          }
+        }
+      },
+      toggleTheme: () =>
+        set((state) => {
+          const next = state.theme === "dark" ? "light" : "dark";
+          if (typeof document !== "undefined") {
+            document.documentElement.setAttribute("data-theme", next);
+            if (next === "dark") {
+              document.documentElement.classList.add("dark");
+              document.documentElement.classList.remove("light");
+            } else {
+              document.documentElement.classList.add("light");
+              document.documentElement.classList.remove("dark");
+            }
+          }
+          return { theme: next };
+        }),
+      setHeatmapOpacity: (opacity) => set({ heatmapOpacity: opacity }),
+      setRiskThreshold: (threshold) => set({ riskThreshold: threshold }),
+      setSelectedZoneId: (id) => set({ selectedZoneId: id }),
+      setSelectedAnomalyId: (id) => set({ selectedAnomalyId: id }),
+      toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+      toggleAnalytics: () => set((state) => ({ analyticsOpen: !state.analyticsOpen })),
+      setAnalyticsOpen: (open) => set({ analyticsOpen: open }),
+      setActiveTab: (tab) => set({ activeTab: tab }),
+      toggleUncertainty: () => set((state) => ({ showUncertainty: !state.showUncertainty })),
+      setShowUncertainty: (show) => set({ showUncertainty: show }),
+      addToast: (message, type = "info") => {
+        const id = Math.random().toString(36).substring(2, 9);
+        set((state) => ({
+          toasts: [...state.toasts, { id, message, type }],
+        }));
+        setTimeout(() => {
+          set((state) => ({
+            toasts: state.toasts.filter((t) => t.id !== id),
+          }));
+        }, 4000);
+      },
+      removeToast: (id) =>
+        set((state) => ({
+          toasts: state.toasts.filter((t) => t.id !== id),
+        })),
+    }),
+    {
+      name: "terraspectra-ui-storage",
+      partialize: (state) => ({
+        theme: state.theme,
+        sidebarOpen: state.sidebarOpen,
+        analyticsOpen: state.analyticsOpen,
+        activeTab: state.activeTab,
+        showUncertainty: state.showUncertainty,
+      }),
+    }
+  )
+);

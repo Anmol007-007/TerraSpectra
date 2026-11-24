@@ -8,6 +8,7 @@ import { MOCK_FARM_BOUNDARY, MOCK_PARCELS } from "./farmBoundary";
 import { createPixelGridLayer } from "./pixelGridLayer";
 import { createGCPLayer } from "./gcpLayer";
 import { createRiskZoneLayers } from "./riskZoneLayer";
+import { createUncertaintyLayers } from "./uncertaintyLayer";
 import mockPredictionData from "../api/mocks/farm_001_result.json";
 import type { FarmPredictionResult, PredictionCell } from "../types/heatmap";
 
@@ -137,6 +138,16 @@ export function buildDeckLayers(
     layers.push(
       createGCPLayer({
         id: "layer-gcp-markers",
+      })
+    );
+  }
+
+  // 6. Calibrated Uncertainty Overlay Layer
+  if (visibility.uncertainty) {
+    layers.push(
+      ...createUncertaintyLayers({
+        visible: visibility.uncertainty,
+        opacity: 0.6,
       })
     );
   }

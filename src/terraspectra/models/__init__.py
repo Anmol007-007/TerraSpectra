@@ -23,6 +23,12 @@ from terraspectra.models.cnn3d import (
     count_parameters as count_parameters_cnn,
     model_summary,
 )
+from terraspectra.models.export import (
+    export_to_onnx,
+    export_to_torchscript,
+    load_model_package,
+    save_model_package,
+)
 from terraspectra.models.heads import (
     ForecastHead,
     MultiTaskHeads,
@@ -106,4 +112,9 @@ __all__ = [
     # Registry
     "ModelRegistry",
     "model_registry",
+    # Export
+    "save_model_package",
+    "load_model_package",
+    "export_to_torchscript",
+    "export_to_onnx",
 ]

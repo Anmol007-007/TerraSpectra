@@ -1,12 +1,13 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useAnalytics } from "../../hooks/useAnalytics";
 import { useUiStore } from "../../store/uiStore";
-import { StatCard } from "../common/StatCard";
+import { useKeyboardShortcuts } from "../../hooks/useKeyboardShortcuts";
 import { Tabs } from "../common/Tabs";
 import { AcreageAtRiskChart } from "../charts/AcreageAtRiskChart";
 import { RiskThresholdSlider } from "../common/RiskThresholdSlider";
 import { EmptyState } from "../common/EmptyState";
-import { RISK_COLORS } from "../../utils/tokens";
+import { AnalyticsSummaryHeader } from "./AnalyticsSummaryHeader";
+import { KPISummary } from "./KPISummary";
 import type { ChemicalAnomaly } from "../../types/anomalies";
 import mockAnomaliesData from "../../api/mocks/anomalies.json";
 import { AnomalyList } from "./AnomalyList";
@@ -27,6 +28,9 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
   sceneId = "farm_001",
   onRefresh,
 }) => {
+  // Global keyboard shortcuts (1, 2, 3, u, t, Escape)
+  useKeyboardShortcuts();
+
   const { data, isLoading, isError, refetch } = useAnalytics(sceneId);
   const {
     riskThreshold,
@@ -35,19 +39,29 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
     setSelectedAnomalyId,
     selectedZoneId,
     setSelectedZoneId,
+    activeTab,
+    setActiveTab,
   } = useUiStore();
-  const [activeTab, setActiveTab] = useState<string>("overview");
   const [selectedAnomaly, setSelectedAnomaly] = useState<ChemicalAnomaly | null>(null);
 
-  const anomaliesList: ChemicalAnomaly[] = (mockAnomaliesData as unknown as ChemicalAnomaly[]);
-  const activeAnomaly = selectedAnomaly || anomaliesList.find((a) => a.id === selectedAnomalyId) || anomaliesList[0];
+  const anomaliesList: ChemicalAnomaly[] = useMemo(
+    () => mockAnomaliesData as unknown as ChemicalAnomaly[],
+    []
+  );
+  const activeAnomaly = useMemo(
+    () => selectedAnomaly || anomaliesList.find((a) => a.id === selectedAnomalyId) || anomaliesList[0],
+    [selectedAnomaly, anomaliesList, selectedAnomalyId]
+  );
 
-  const tabs = [
-    { id: "overview", label: "Overview" },
-    { id: "zones", label: "Risk Zones" },
-    { id: "acreage", label: "Acreage" },
-    { id: "anomalies", label: "Spectral", count: data.anomalies.length },
-  ];
+  const tabs = useMemo(
+    () => [
+      { id: "overview", label: "Overview" },
+      { id: "zones", label: "Risk Zones" },
+      { id: "acreage", label: "Acreage" },
+      { id: "anomalies", label: "Spectral", count: data.anomalies.length },
+    ],
+    [data.anomalies.length]
+  );
 
   const handleRefresh = () => {
     void refetch();
@@ -72,57 +86,11 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
       className="p-4 flex flex-col space-y-4 text-slate-100 h-full overflow-y-auto"
       data-testid="analytics-panel"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#3a506b]/40 pb-2">
-        <div>
-          <h3 className="text-sm font-bold text-white flex items-center space-x-1.5">
-            <span>Crop Health Analytics</span>
-          </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            Farm: <span className="text-[#5bc0be] font-medium">{data.farmId}</span>
-          </p>
-        </div>
-        <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-[#5bc0be]/20 text-[#5bc0be] border border-[#5bc0be]/40">
-          {data.forecastHorizonDays}d Lead Time
-        </span>
-      </div>
+      {/* Analytics Summary Header with Actions & Toggles */}
+      <AnalyticsSummaryHeader data={data} />
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 gap-2" data-testid="kpi-grid">
-        <StatCard
-          title="Total Farm"
-          value={data.totalAcres}
-          unit="ac"
-          subtitle="1,000-acre baseline"
-          loading={isLoading}
-        />
-        <StatCard
-          title="At-Risk Area"
-          value={data.acresAtRisk}
-          unit="ac"
-          subtitle="Pre-symptomatic + blight"
-          trend={{
-            value: data.hotspot5AcreDetected ? "Alert" : "Normal",
-            isWarning: data.hotspot5AcreDetected,
-          }}
-          indicatorColor={data.hotspot5AcreDetected ? RISK_COLORS.DISEASED : RISK_COLORS.STRESSED}
-          loading={isLoading}
-        />
-        <StatCard
-          title="5-Acre Hotspot"
-          value={data.hotspot5AcreDetected ? `${data.hotspotAcres} ac` : "None"}
-          subtitle="Target Blight Risk Zone"
-          indicatorColor={data.hotspot5AcreDetected ? RISK_COLORS.DISEASED : RISK_COLORS.HEALTHY}
-          loading={isLoading}
-        />
-        <StatCard
-          title="Model Uncertainty"
-          value={data.meanUncertainty}
-          unit="std"
-          subtitle="MC-Dropout variance"
-          loading={isLoading}
-        />
-      </div>
+      <KPISummary data={data} isLoading={isLoading} />
 
       {/* Hotspot Alert Banner */}
       {data.hotspot5AcreDetected && (

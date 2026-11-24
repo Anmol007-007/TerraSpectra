@@ -1,5 +1,36 @@
 """Model training, optimization, losses, metrics, and evaluation."""
 
+from terraspectra.training.calibration import (
+    MCDropoutEstimator,
+    TemperatureScaler,
+    compute_calibration_errors,
+    compute_reliability_diagram,
+    find_optimal_confidence_threshold,
+    generate_spatial_uncertainty_raster,
+)
+from terraspectra.training.evaluation import (
+    LeadTimeReport,
+    PesticideEconomicReport,
+    compute_false_alarm_rate,
+    compute_lead_time_analysis,
+    compute_per_horizon_metrics,
+    compute_pr_auc_metrics,
+    compute_roc_auc_metrics,
+    compute_spatial_block_metrics,
+    compute_zone_level_metrics,
+    generate_comprehensive_evaluation_report,
+    generate_evaluation_plots,
+    simulate_pesticide_economics,
+)
+from terraspectra.training.robustness import (
+    apply_band_dropout,
+    apply_cloud_haze,
+    apply_distribution_shift,
+    apply_gaussian_noise,
+    apply_water_vapor_dropout,
+    generate_robustness_report,
+    run_robustness_suite,
+)
 from terraspectra.training.callbacks import (
     Callback,
     EarlyStoppingCallback,

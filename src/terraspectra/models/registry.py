@@ -32,6 +32,12 @@ class ModelRegistry:
             raise ValueError(f"Model '{name}' is already registered.")
         self._registry[name] = cls
 
+    def get(self, name: str) -> type[Any]:
+        """Look up and return the registered class under *name*."""
+        if name not in self._registry:
+            raise KeyError(f"Model '{name}' not found. Available: {list(self._registry)}")
+        return self._registry[name]
+
     def build(self, name: str, **kwargs: Any) -> Any:
         """Instantiate and return a registered model.
 

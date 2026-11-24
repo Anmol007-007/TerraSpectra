@@ -38,7 +38,15 @@ export const MapContainer: React.FC = () => {
     setHoveredCell,
     setSelectedCell,
   } = useLayerStore();
-  const { selectedZoneId, setSelectedZoneId } = useUiStore();
+  const { selectedZoneId, setSelectedZoneId, showUncertainty } = useUiStore();
+
+  const mergedVisibility = useMemo(
+    () => ({
+      ...visibility,
+      uncertainty: Boolean(showUncertainty || visibility.uncertainty),
+    }),
+    [visibility, showUncertainty]
+  );
 
   const handleHoverCell = useCallback(
     (info: { object?: PredictionCell }) => {
@@ -57,7 +65,7 @@ export const MapContainer: React.FC = () => {
   const layers = useMemo(
     () =>
       buildDeckLayers({
-        visibility,
+        visibility: mergedVisibility,
         opacity: heatmapOpacity,
         riskThreshold,
         hoveredCell,

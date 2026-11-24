@@ -71,5 +71,4 @@ no TODO left without an issue note in `docs/KNOWN_ISSUES.md`.
 - Skip the memory-safety requirement for the Mid-Project "Extraction Audit".
 
 
-Read AGENTS.md. Today is Day 13. Execute plan/DAY_13.md. Use any MCP if needed to do the task more effeciently and better , use other tools to make this project even better. Use Jev for quick ans, min-max ui and other for frontend, and ralph loop for ensuring fill completion of the task . Once the today's task is completed, delete all unnecessary files,code or any think that is not needed, and commit and push to git all at once. also use code rabbit to check for errors
-
+Read AGENTS.md. Today is Day 16. Execute plan/DAY_16.md. Use any MCP if needed to do the task more effeciently and better , use other tools to make this project even better. Use Jev for quick ans, min-max ui and other for frontend, and ralph loop for ensuring fill completion of the task . Once the today's task is completed, delete all unnecessary files,code or any think that is not needed, and commit and push to git all at once. also use code rabbit to check for errors
