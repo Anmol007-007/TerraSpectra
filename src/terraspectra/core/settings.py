@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(
         default=500, description="Maximum scene upload file size in megabytes"
     )
+    cors_origins: list[str] = Field(
+        default=["http://localhost:5173", "http://127.0.0.1:5173"],
+        description="Allowed CORS origins",
+    )
     api_key: str | None = Field(default=None, description="Optional API key for client auth")
 
     @property

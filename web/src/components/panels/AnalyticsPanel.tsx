@@ -8,6 +8,7 @@ import { RiskThresholdSlider } from "../common/RiskThresholdSlider";
 import { EmptyState } from "../common/EmptyState";
 import { AnalyticsSummaryHeader } from "./AnalyticsSummaryHeader";
 import { KPISummary } from "./KPISummary";
+import { InferenceControls } from "./InferenceControls";
 import type { ChemicalAnomaly } from "../../types/anomalies";
 import mockAnomaliesData from "../../api/mocks/anomalies.json";
 import { AnomalyList } from "./AnomalyList";
@@ -88,6 +89,9 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
     >
       {/* Analytics Summary Header with Actions & Toggles */}
       <AnalyticsSummaryHeader data={data} />
+
+      {/* Live API Scene/Model Selector & Run Prediction Controls */}
+      <InferenceControls />
 
       {/* KPI Cards Grid */}
       <KPISummary data={data} isLoading={isLoading} />

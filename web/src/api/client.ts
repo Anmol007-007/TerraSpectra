@@ -23,8 +23,11 @@ export async function apiClient<T>(
 ): Promise<T> {
   const url = `${env.apiBaseUrl}${endpoint}`;
   const timeoutMs = options?.timeoutMs ?? 10000;
-  const maxRetries = options?.retries ?? 2;
+  const method = (options?.method ?? "GET").toUpperCase();
+  const isIdempotent = method === "GET" || method === "HEAD";
+  const maxRetries = options?.retries ?? (isIdempotent ? 2 : 0);
   const retryDelay = options?.retryDelayMs ?? 300;
+  const isFormData = typeof FormData !== "undefined" && options?.body instanceof FormData;
 
   let attempt = 0;
 
@@ -33,13 +36,15 @@ export async function apiClient<T>(
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
+      const headers: Record<string, string> = {
+        ...(isFormData ? {} : { "Content-Type": "application/json" }),
+        ...(options?.headers as Record<string, string> | undefined),
+      };
+
       const response = await fetch(url, {
         ...options,
         signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          ...options?.headers,
-        },
+        headers,
       });
 
       clearTimeout(timer);
@@ -47,7 +52,22 @@ export async function apiClient<T>(
       if (!response.ok) {
         let errorData = { code: "UNKNOWN_ERROR", message: response.statusText };
         try {
-          errorData = (await response.json()) as { code: string; message: string };
+          const parsed = (await response.json()) as {
+            code?: string;
+            message?: string;
+            error?: { code?: string; message?: string };
+          };
+          if (parsed.error) {
+            errorData = {
+              code: parsed.error.code ?? "API_ERROR",
+              message: parsed.error.message ?? response.statusText,
+            };
+          } else if (parsed.code || parsed.message) {
+            errorData = {
+              code: parsed.code ?? "API_ERROR",
+              message: parsed.message ?? response.statusText,
+            };
+          }
         } catch {
           // Keep statusText fallback
         }
@@ -59,7 +79,7 @@ export async function apiClient<T>(
       clearTimeout(timer);
       attempt++;
 
-      if (attempt > maxRetries) {
+      if (attempt > maxRetries || (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 429)) {
         if (err instanceof ApiError) {
           throw err;
         }

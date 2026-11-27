@@ -13,6 +13,8 @@ interface UiState {
   riskThreshold: number;
   selectedZoneId: string | null;
   selectedAnomalyId: string | null;
+  selectedSceneId: string;
+  selectedModelId: string;
   sidebarOpen: boolean;
   analyticsOpen: boolean;
   activeTab: string;
@@ -24,6 +26,8 @@ interface UiState {
   setRiskThreshold: (threshold: number) => void;
   setSelectedZoneId: (id: string | null) => void;
   setSelectedAnomalyId: (id: string | null) => void;
+  setSelectedSceneId: (id: string) => void;
+  setSelectedModelId: (id: string) => void;
   toggleSidebar: () => void;
   toggleAnalytics: () => void;
   setAnalyticsOpen: (open: boolean) => void;
@@ -42,6 +46,8 @@ export const useUiStore = create<UiState>()(
       riskThreshold: 0.5,
       selectedZoneId: null,
       selectedAnomalyId: null,
+      selectedSceneId: "farm_001",
+      selectedModelId: "hybrid_cnn_vit_v1",
       sidebarOpen: true,
       analyticsOpen: true,
       activeTab: "overview",
@@ -79,6 +85,8 @@ export const useUiStore = create<UiState>()(
       setRiskThreshold: (threshold) => set({ riskThreshold: threshold }),
       setSelectedZoneId: (id) => set({ selectedZoneId: id }),
       setSelectedAnomalyId: (id) => set({ selectedAnomalyId: id }),
+      setSelectedSceneId: (id) => set({ selectedSceneId: id }),
+      setSelectedModelId: (id) => set({ selectedModelId: id }),
       toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
       toggleAnalytics: () => set((state) => ({ analyticsOpen: !state.analyticsOpen })),
       setAnalyticsOpen: (open) => set({ analyticsOpen: open }),
