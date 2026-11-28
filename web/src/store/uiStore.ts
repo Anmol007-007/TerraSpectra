@@ -15,6 +15,7 @@ interface UiState {
   selectedAnomalyId: string | null;
   selectedSceneId: string;
   selectedModelId: string;
+  selectedDate: string | null;
   sidebarOpen: boolean;
   analyticsOpen: boolean;
   activeTab: string;
@@ -28,6 +29,7 @@ interface UiState {
   setSelectedAnomalyId: (id: string | null) => void;
   setSelectedSceneId: (id: string) => void;
   setSelectedModelId: (id: string) => void;
+  setSelectedDate: (date: string | null) => void;
   toggleSidebar: () => void;
   toggleAnalytics: () => void;
   setAnalyticsOpen: (open: boolean) => void;
@@ -48,6 +50,7 @@ export const useUiStore = create<UiState>()(
       selectedAnomalyId: null,
       selectedSceneId: "farm_001",
       selectedModelId: "hybrid_cnn_vit_v1",
+      selectedDate: null,
       sidebarOpen: true,
       analyticsOpen: true,
       activeTab: "overview",
@@ -87,6 +90,7 @@ export const useUiStore = create<UiState>()(
       setSelectedAnomalyId: (id) => set({ selectedAnomalyId: id }),
       setSelectedSceneId: (id) => set({ selectedSceneId: id }),
       setSelectedModelId: (id) => set({ selectedModelId: id }),
+      setSelectedDate: (date) => set({ selectedDate: date }),
       toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
       toggleAnalytics: () => set((state) => ({ analyticsOpen: !state.analyticsOpen })),
       setAnalyticsOpen: (open) => set({ analyticsOpen: open }),

@@ -37,6 +37,8 @@ export interface DeckLayersOptions {
   opacity?: number;
   riskThreshold?: number;
   cells?: PredictionCell[];
+  selectedDate?: string | null;
+  dateRiskScale?: number;
   selectedCell?: PredictionCell | null;
   hoveredCell?: PredictionCell | null;
   selectedZoneId?: string | null;
@@ -55,17 +57,25 @@ export function buildDeckLayers(
   const opts: DeckLayersOptions =
     "farmBoundary" in optionsOrVisibility
       ? {
-          visibility: optionsOrVisibility,
-          opacity: opacityParam,
-          riskThreshold: riskThresholdParam,
-          cells: cellsParam,
-        }
+        visibility: optionsOrVisibility,
+        opacity: opacityParam,
+        riskThreshold: riskThresholdParam,
+        cells: cellsParam,
+      }
       : optionsOrVisibility;
 
   const visibility = opts.visibility || DEFAULT_LAYER_VISIBILITY;
   const opacity = opts.opacity ?? 0.85;
   const riskThreshold = opts.riskThreshold ?? 0.0;
-  const cells = opts.cells || MOCK_RESULT.cells;
+  const baseCells = opts.cells || MOCK_RESULT.cells;
+  const riskScale = opts.dateRiskScale ?? 1.0;
+  const cells =
+    riskScale === 1.0
+      ? baseCells
+      : baseCells.map((c) => ({
+        ...c,
+        risk: Math.max(0, Math.min(1, Number((c.risk * riskScale).toFixed(4)))),
+      }));
 
   const layers: LayersList = [];
 
@@ -106,9 +116,10 @@ export function buildDeckLayers(
 
   // 3. Interactive 3D Disease Risk Pixel Grid Layer
   if (visibility.heatmap && cells.length > 0) {
+    const dateSuffix = opts.selectedDate ? `-${opts.selectedDate}` : "";
     layers.push(
       createPixelGridLayer({
-        id: "layer-disease-heatmap",
+        id: `layer-disease-heatmap${dateSuffix}`,
         data: cells,
         opacity,
         riskThreshold,

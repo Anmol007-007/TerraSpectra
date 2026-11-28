@@ -170,9 +170,50 @@ class JobStatusResponse(ApiBase):
     scene_id: str
     status: JobStatus
     progress: float = Field(default=0.0, ge=0.0, le=1.0)
+    tiles_total: int = Field(default=0, ge=0)
+    tiles_completed: int = Field(default=0, ge=0)
+    tiles_failed: int = Field(default=0, ge=0)
+    current_stage: str = Field(default="queued")
     created_at: str
     completed_at: str | None = None
     error: str | None = None
+
+
+class TilePredictRequest(ApiBase):
+    """Request payload for synchronous single-tile inference (POST /v1/predict/tile)."""
+
+    scene_id: str = Field(..., min_length=1, max_length=128)
+    model_id: str | None = Field(default=None)
+    row_off: int = Field(default=0, ge=0)
+    col_off: int = Field(default=0, ge=0)
+    tile_size: int = Field(default=64, ge=16, le=1024)
+    overlap: int = Field(default=16, ge=0, le=256)
+    horizon_days: int = Field(default=21, ge=1, le=30)
+    threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def validate_tile_overlap(self) -> TilePredictRequest:
+        """Ensure overlap is strictly smaller than tile_size."""
+        if self.overlap >= self.tile_size:
+            raise ValueError("overlap must be strictly less than tile_size")
+        return self
+
+
+class TilePredictResponse(ApiBase):
+    """Response payload for POST /v1/predict/tile."""
+
+    scene_id: str
+    model_id: str
+    row_off: int
+    col_off: int
+    height: int
+    width: int
+    tile_size: int
+    mean_risk: float
+    max_risk: float
+    inference_ms: float
+    risk: list[list[float]]
+    uncertainty: list[list[float]]
 
 
 # ---------------------------------------------------------------------------
@@ -276,3 +317,23 @@ class PredictResultResponse(ApiBase):
     grid: GridResult
     zones: GeoJSONFeatureCollection
     analytics: AnalyticsResult
+
+
+class TimelinePoint(ApiBase):
+    """Single acquisition entry in a scene's historical timeline."""
+
+    date: str
+    scene_id: str
+    mean_health: float = Field(..., ge=0.0, le=1.0)
+    mean_ndvi: float = Field(..., ge=-1.0, le=1.0)
+    mean_risk: float = Field(..., ge=0.0, le=1.0)
+    acres_at_risk: float = Field(..., ge=0.0)
+    cloud_cover: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
+class SceneTimelineResponse(ApiBase):
+    """Response for GET /v1/scenes/{scene_id}/timeline."""
+
+    scene_id: str
+    farm_id: str = "farm_001"
+    points: list[TimelinePoint]

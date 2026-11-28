@@ -9,8 +9,8 @@
 | GET | `/v1/scenes/{scene_id}/timeline` | acquisitions + mean spectral health per date |
 | POST | `/v1/scenes/upload` | upload GeoTIFF/HDF5 (size/type limits) |
 | POST | `/v1/predict` | start async prediction `{scene_id, model_id?, horizon_days=21, tile_size=256, overlap=32, threshold=0.5}` → `202 {job_id}` |
-| POST | `/v1/predict/tile` | synchronous single tile inference (debug) |
-| GET | `/v1/jobs/{job_id}` | status: queued/running/succeeded/failed/cancelled + progress |
+| POST | `/v1/predict/tile` | synchronous single tile inference (debug) `{scene_id, model_id?, row_off=0, col_off=0, tile_size=64, overlap=16}` |
+| GET | `/v1/jobs/{job_id}` | status: queued/running/succeeded/failed/cancelled + `progress`, `tiles_total`, `tiles_completed`, `tiles_failed`, `current_stage` |
 | DELETE | `/v1/jobs/{job_id}` | cancel |
 | GET | `/v1/jobs/{job_id}/result` | heatmap + zones + analytics |
 | GET | `/v1/jobs/{job_id}/zones` | GeoJSON FeatureCollection |

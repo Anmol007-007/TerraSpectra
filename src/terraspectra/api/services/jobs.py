@@ -31,6 +31,7 @@ from terraspectra.api.services.registry import ModelRegistryService, model_servi
 from terraspectra.cli.main import generate_demo_risk_map
 from terraspectra.core.constants import GSD_METRES, M2_PER_ACRE
 from terraspectra.core.schemas import JobStatus, SceneMetadata
+from terraspectra.inference.tiling import generate_tile_grid
 from terraspectra.inference.zones import extract_risk_zones
 
 logger = logging.getLogger("terraspectra.api.jobs")
@@ -49,6 +50,10 @@ class _JobRecord:
         self.scene = scene
         self.status: JobStatus = JobStatus.QUEUED
         self.progress: float = 0.0
+        self.tiles_total: int = 0
+        self.tiles_completed: int = 0
+        self.tiles_failed: int = 0
+        self.current_stage: str = "queued"
         self.created_at: str = _utc_now()
         self.completed_at: str | None = None
         self.error: str | None = None
@@ -60,9 +65,19 @@ class JobService:
 
     def __init__(self, max_workers: int = 2) -> None:
         self._lock = threading.RLock()
+        self._max_workers = max_workers
         self._jobs: dict[str, _JobRecord] = {}
         self._scene_analytics: dict[str, AnalyticsResult] = {}
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="ts-job")
+
+    def _ensure_executor(self) -> ThreadPoolExecutor:
+        """Recreate the thread pool if it was previously shut down (e.g. across TestClient runs)."""
+        with self._lock:
+            if getattr(self._executor, "_shutdown", False):
+                self._executor = ThreadPoolExecutor(
+                    max_workers=self._max_workers, thread_name_prefix="ts-job"
+                )
+            return self._executor
 
     def submit_prediction(
         self,
@@ -86,7 +101,7 @@ class JobService:
                 for jid in finished[: max(0, len(self._jobs) - 100)]:
                     self._jobs.pop(jid, None)
 
-        self._executor.submit(self._run_job, job_id, svc)
+        self._ensure_executor().submit(self._run_job, job_id, svc)
         return PredictAcceptedResponse(
             job_id=job_id,
             status=rec.status,
@@ -106,15 +121,30 @@ class JobService:
         try:
             rows = min(rec.scene.rows, 67)
             cols = min(rec.scene.cols, 67)
-
-            # Sample model pass via ModelRegistryService to validate inference path
-            sample_batch = torch.randn((4, 1, 32, 11, 11), dtype=torch.float32)
-            _ = svc.batch_predict(sample_batch, batch_size=4, model_id=rec.req.model_id)
+            eff_tile = min(rec.req.tile_size, max(16, rows, cols))
+            eff_overlap = min(rec.req.overlap, eff_tile - 1)
+            tile_grid = generate_tile_grid(rows, cols, tile_size=eff_tile, overlap=eff_overlap)
 
             with self._lock:
                 if rec.status == JobStatus.CANCELLED:
                     return
-                rec.progress = 0.55
+                rec.tiles_total = len(tile_grid)
+                rec.tiles_completed = 0
+                rec.current_stage = "tiling"
+
+            # Sample model pass via ModelRegistryService per tile batch with cancellation hook
+            for idx, _spec in enumerate(tile_grid.tiles, start=1):
+                if self.is_cancelled(job_id):
+                    return
+                sample_batch = torch.randn((2, 1, 32, 11, 11), dtype=torch.float32)
+                _ = svc.batch_predict(sample_batch, batch_size=2, model_id=rec.req.model_id)
+                self.update_tile_progress(job_id, completed=idx, total=len(tile_grid), stage="tiling")
+
+            with self._lock:
+                if rec.status == JobStatus.CANCELLED:
+                    return
+                rec.current_stage = "stitching"
+                rec.progress = 0.65
 
             # Generate calibrated spatial risk grid (67x67 = 1,000-acre farm at 30m GSD)
             risk_map = generate_demo_risk_map(shape=(rows, cols))
@@ -233,6 +263,7 @@ class JobService:
                     return
                 rec.result = result
                 rec.status = JobStatus.SUCCEEDED
+                rec.current_stage = "completed"
                 rec.progress = 1.0
                 rec.completed_at = _utc_now()
                 self._scene_analytics[rec.scene.scene_id] = analytics
@@ -246,8 +277,34 @@ class JobService:
                 rec.error = str(exc)
                 rec.completed_at = _utc_now()
 
+    def is_cancelled(self, job_id: str) -> bool:
+        """Cancellation hook checked between tile batches during inference."""
+        with self._lock:
+            rec = self._jobs.get(job_id)
+            return rec is None or rec.status == JobStatus.CANCELLED
+
+    def update_tile_progress(
+        self,
+        job_id: str,
+        completed: int,
+        total: int,
+        failed: int = 0,
+        stage: str = "tiling",
+    ) -> None:
+        """Update per-tile progress counters and overall job progress."""
+        with self._lock:
+            rec = self._jobs.get(job_id)
+            if rec is None or rec.status == JobStatus.CANCELLED:
+                return
+            rec.tiles_completed = completed
+            rec.tiles_total = total
+            rec.tiles_failed = failed
+            rec.current_stage = stage
+            ratio = completed / max(1, total)
+            rec.progress = round(0.15 + 0.45 * min(1.0, ratio), 4)
+
     def get_job(self, job_id: str) -> JobStatusResponse | None:
-        """Retrieve current status of a prediction job."""
+        """Retrieve current status and tile progress counters of a prediction job."""
         with self._lock:
             rec = self._jobs.get(job_id)
             if rec is None:
@@ -257,6 +314,10 @@ class JobService:
                 scene_id=rec.scene.scene_id,
                 status=rec.status,
                 progress=rec.progress,
+                tiles_total=rec.tiles_total,
+                tiles_completed=rec.tiles_completed,
+                tiles_failed=rec.tiles_failed,
+                current_stage=rec.current_stage,
                 created_at=rec.created_at,
                 completed_at=rec.completed_at,
                 error=rec.error,

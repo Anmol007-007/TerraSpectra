@@ -5,6 +5,7 @@ import { PixelInspector } from "./PixelInspector";
 import { Crosshair } from "./Crosshair";
 import { CoordinateReadout } from "./CoordinateReadout";
 import { buildDeckLayers } from "../layers/layerRegistry";
+import { useTimeline } from "../hooks/useTimeline";
 import { useLayerStore } from "../store/layerStore";
 import { useUiStore } from "../store/uiStore";
 import { FARM_BOUNDS, fitBounds } from "../utils/geo";
@@ -38,7 +39,23 @@ export const MapContainer: React.FC = () => {
     setHoveredCell,
     setSelectedCell,
   } = useLayerStore();
-  const { selectedZoneId, setSelectedZoneId, showUncertainty } = useUiStore();
+  const {
+    selectedZoneId,
+    setSelectedZoneId,
+    showUncertainty,
+    selectedSceneId,
+    selectedDate,
+  } = useUiStore();
+  const { data: timelineData } = useTimeline(selectedSceneId, selectedDate);
+
+  const dateRiskScale = useMemo(() => {
+    const points = timelineData?.points;
+    if (!points || points.length === 0 || !selectedDate) return 1.0;
+    const latest = points[points.length - 1];
+    const current = points.find((p) => p.date === selectedDate);
+    if (!current || !latest || latest.mean_risk <= 0) return 1.0;
+    return Math.max(0.1, Math.min(1.0, current.mean_risk / latest.mean_risk));
+  }, [timelineData, selectedDate]);
 
   const mergedVisibility = useMemo(
     () => ({
@@ -71,6 +88,8 @@ export const MapContainer: React.FC = () => {
         hoveredCell,
         selectedCell,
         selectedZoneId,
+        selectedDate,
+        dateRiskScale,
         onHoverCell: handleHoverCell,
         onClickCell: handleClickCell,
         onSelectZone: setSelectedZoneId,

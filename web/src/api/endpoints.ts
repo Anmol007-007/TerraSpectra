@@ -9,6 +9,8 @@ import { env } from "../utils/env";
 import mockPredictionData from "./mocks/farm_001_result.json";
 import mockAnalyticsData from "./mocks/analytics.json";
 import mockZonesData from "./mocks/risk_zones.json";
+import mockTimelineData from "./mocks/timeline.json";
+import type { SceneTimeline } from "../types/timeline";
 
 export const ModelInfoSchema = z.object({
   model_id: z.string(),
@@ -244,4 +246,29 @@ export async function fetchSceneAnalytics(sceneId: string): Promise<unknown> {
   return apiClient(`/v1/scenes/${sceneId}/analytics`);
 }
 
-export { mockPredictionData };
+export const TimelinePointSchema = z.object({
+  date: z.string(),
+  scene_id: z.string(),
+  mean_health: z.number(),
+  mean_ndvi: z.number(),
+  mean_risk: z.number(),
+  acres_at_risk: z.number(),
+  cloud_cover: z.number().default(0),
+});
+
+export const SceneTimelineSchema = z.object({
+  scene_id: z.string(),
+  farm_id: z.string(),
+  points: z.array(TimelinePointSchema),
+});
+
+export async function fetchSceneTimeline(sceneId: string): Promise<SceneTimeline> {
+  if (env.useMocks) {
+    const parsed = SceneTimelineSchema.parse(mockTimelineData);
+    return { ...parsed, scene_id: sceneId };
+  }
+  const res = await apiClient<SceneTimeline>(`/v1/scenes/${sceneId}/timeline`);
+  return SceneTimelineSchema.parse(res);
+}
+
+export { mockPredictionData, mockTimelineData };
