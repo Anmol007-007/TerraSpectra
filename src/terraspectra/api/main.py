@@ -9,9 +9,11 @@ from typing import AsyncIterator
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from terraspectra import __version__
+from terraspectra.api.metrics import router as metrics_router
 from terraspectra.api.middleware import (
     RequestIDMiddleware,
     RequestLoggingMiddleware,
@@ -19,6 +21,11 @@ from terraspectra.api.middleware import (
 )
 from terraspectra.api.routers import analytics, health, jobs, predict, scenes
 from terraspectra.api.schemas import ErrorDetail, ErrorResponse
+from terraspectra.api.security import (
+    APIKeyAuthMiddleware,
+    RateLimitMiddleware,
+    SlidingWindowRateLimiter,
+)
 from terraspectra.api.services.jobs import job_service
 from terraspectra.api.services.registry import model_service
 from terraspectra.core.settings import settings
@@ -55,7 +62,11 @@ def _error_payload(code: str, message: str, request: Request) -> dict[str, objec
     ).model_dump()
 
 
-def create_app() -> FastAPI:
+def create_app(
+    *,
+    api_key: str | None = None,
+    rate_limit_rpm: int | None = None,
+) -> FastAPI:
     """Create and configure the TerraSpectra FastAPI application."""
     app = FastAPI(
         title="TerraSpectra API",
@@ -67,16 +78,38 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # Middlewares (outermost runs first: RequestID -> Logging -> CORS)
+    # Middlewares (last added = outermost: CORS -> RequestID -> Logging -> RateLimit -> APIKey -> GZip)
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(APIKeyAuthMiddleware, api_key=api_key)
+    rpm = settings.rate_limit_rpm if rate_limit_rpm is None else rate_limit_rpm
+    app.add_middleware(
+        RateLimitMiddleware,
+        limiter=SlidingWindowRateLimiter(max_requests=rpm, window_seconds=60.0),
+    )
+    app.add_middleware(RequestLoggingMiddleware)
+    app.add_middleware(RequestIDMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Content-Type",
+            "Authorization",
+            "X-API-Key",
+            "X-Request-ID",
+            "Range",
+            "If-None-Match",
+        ],
+        expose_headers=[
+            "ETag",
+            "Content-Range",
+            "Accept-Ranges",
+            "X-Request-ID",
+            "Retry-After",
+        ],
+        max_age=600,
     )
-    app.add_middleware(RequestLoggingMiddleware)
-    app.add_middleware(RequestIDMiddleware)
 
     # Global exception handlers
     @app.exception_handler(HTTPException)
@@ -87,6 +120,16 @@ def create_app() -> FastAPI:
         else:
             code = f"HTTP_{exc.status_code}"
             message = str(exc.detail)
+        req_id = getattr(request.state, "request_id", request_id_ctx.get())
+        logger.warning(
+            "http_error code=%s status=%d path=%s request_id=%s message=%s",
+            code,
+            exc.status_code,
+            request.url.path,
+            req_id,
+            message,
+            extra={"error_code": code, "request_id": req_id},
+        )
         return JSONResponse(
             status_code=exc.status_code,
             content=_error_payload(code, message, request),
@@ -96,6 +139,13 @@ def create_app() -> FastAPI:
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        req_id = getattr(request.state, "request_id", request_id_ctx.get())
+        logger.warning(
+            "validation_error path=%s request_id=%s",
+            request.url.path,
+            req_id,
+            extra={"error_code": "VALIDATION_ERROR", "request_id": req_id},
+        )
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content=_error_payload("VALIDATION_ERROR", str(exc.errors()), request),
@@ -103,7 +153,12 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-        logger.exception("Unhandled API exception: %s", exc)
+        req_id = getattr(request.state, "request_id", request_id_ctx.get())
+        logger.exception(
+            "Unhandled API exception: %s",
+            exc,
+            extra={"error_code": "INTERNAL_ERROR", "request_id": req_id},
+        )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content=_error_payload("INTERNAL_ERROR", "An unexpected internal error occurred", request),
@@ -111,6 +166,7 @@ def create_app() -> FastAPI:
 
     # Mount routers
     app.include_router(health.router)
+    app.include_router(metrics_router)
     app.include_router(scenes.router)
     app.include_router(predict.router)
     app.include_router(jobs.router)

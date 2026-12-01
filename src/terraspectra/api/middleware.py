@@ -38,10 +38,15 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
     """Log HTTP method, path, status code, duration, and request_id."""
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        from terraspectra.api.metrics import metrics_registry
+
         start = time.perf_counter()
         req_id = getattr(request.state, "request_id", request_id_ctx.get())
         response = await call_next(request)
         elapsed_ms = (time.perf_counter() - start) * 1000.0
+        route = request.scope.get("route")
+        route_path = getattr(route, "path", None) or "/unmatched"
+        metrics_registry.inc_http_request(request.method, route_path, response.status_code)
         logger.info(
             "http_request method=%s path=%s status=%d duration_ms=%.2f request_id=%s",
             request.method,

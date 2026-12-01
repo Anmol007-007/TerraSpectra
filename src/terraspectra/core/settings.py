@@ -51,6 +51,15 @@ class Settings(BaseSettings):
         description="Allowed CORS origins",
     )
     api_key: str | None = Field(default=None, description="Optional API key for client auth")
+    rate_limit_rpm: int = Field(
+        default=120, description="Maximum requests per minute per client IP (0 disables)"
+    )
+    job_timeout_seconds: float = Field(
+        default=300.0, description="Maximum prediction job execution time in seconds"
+    )
+    cache_ttl_seconds: float = Field(
+        default=3600.0, description="Disk result cache TTL in seconds"
+    )
 
     @property
     def raw_data_dir(self) -> Path:

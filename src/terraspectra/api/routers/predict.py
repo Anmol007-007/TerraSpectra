@@ -116,6 +116,10 @@ async def predict_single_tile(
     tile_unc = np.clip(0.05 + 0.04 * tile_risk + rng.normal(0, 0.01, tile_risk.shape), 0.01, 0.35)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
+    from terraspectra.api.metrics import metrics_registry
+
+    metrics_registry.observe_inference_duration(elapsed_ms / 1000.0)
+
     return TilePredictResponse(
         scene_id=req.scene_id,
         model_id=chosen_model_id,

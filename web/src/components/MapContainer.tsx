@@ -4,6 +4,7 @@ import { DeckGLOverlay } from "./DeckGLOverlay";
 import { PixelInspector } from "./PixelInspector";
 import { Crosshair } from "./Crosshair";
 import { CoordinateReadout } from "./CoordinateReadout";
+import { CompareOverlay } from "./timeline/CompareOverlay";
 import { buildDeckLayers } from "../layers/layerRegistry";
 import { useTimeline } from "../hooks/useTimeline";
 import { useLayerStore } from "../store/layerStore";
@@ -45,8 +46,25 @@ export const MapContainer: React.FC = () => {
     showUncertainty,
     selectedSceneId,
     selectedDate,
+    compareMode,
+    setCompareMode,
+    compareDate,
+    swipePosition,
+    setSwipePosition,
   } = useUiStore();
   const { data: timelineData } = useTimeline(selectedSceneId, selectedDate);
+
+  const beforePoint = useMemo(() => {
+    const pts = timelineData?.points;
+    if (!pts || pts.length === 0) return null;
+    return pts.find((p) => p.date === compareDate) ?? pts[0];
+  }, [timelineData, compareDate]);
+
+  const afterPoint = useMemo(() => {
+    const pts = timelineData?.points;
+    if (!pts || pts.length === 0) return null;
+    return pts.find((p) => p.date === selectedDate) ?? pts[pts.length - 1];
+  }, [timelineData, selectedDate]);
 
   const dateRiskScale = useMemo(() => {
     const points = timelineData?.points;
@@ -95,12 +113,14 @@ export const MapContainer: React.FC = () => {
         onSelectZone: setSelectedZoneId,
       }),
     [
-      visibility,
+      mergedVisibility,
       heatmapOpacity,
       riskThreshold,
       hoveredCell,
       selectedCell,
       selectedZoneId,
+      selectedDate,
+      dateRiskScale,
       handleHoverCell,
       handleClickCell,
       setSelectedZoneId,
@@ -138,6 +158,15 @@ export const MapContainer: React.FC = () => {
           layers={layers}
         />
       </BaseMap>
+
+      <CompareOverlay
+        mode={compareMode}
+        beforePoint={beforePoint}
+        afterPoint={afterPoint}
+        swipePosition={swipePosition}
+        onSwipeChange={setSwipePosition}
+        onClose={() => setCompareMode("off")}
+      />
 
       {/* Interactive Pixel Inspector Overlay */}
       <div className="absolute top-4 right-4 z-10">

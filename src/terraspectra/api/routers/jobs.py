@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 
 from terraspectra.api.deps import get_job_service
 from terraspectra.api.schemas import (
@@ -10,6 +11,7 @@ from terraspectra.api.schemas import (
     JobStatusResponse,
     PredictResultResponse,
 )
+from terraspectra.api.services.cache import compute_etag, etag_matches
 from terraspectra.api.services.jobs import JobService
 from terraspectra.core.schemas import JobStatus
 
@@ -49,8 +51,9 @@ async def cancel_job(
 @router.get("/{job_id}/result", response_model=PredictResultResponse)
 async def get_job_result(
     job_id: str,
+    request: Request,
     job_svc: JobService = Depends(get_job_service),
-) -> PredictResultResponse:
+) -> Response:
     """Retrieve the full prediction grid, risk zones, and analytics for a completed job."""
     job = job_svc.get_job(job_id)
     if job is None:
@@ -69,14 +72,26 @@ async def get_job_result(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RESULT_NOT_FOUND", "message": f"Result for '{job_id}' missing"},
         )
-    return result
+    payload_bytes = result.model_dump_json().encode("utf-8")
+    etag = compute_etag(payload_bytes)
+    if etag_matches(request.headers.get("if-none-match"), etag):
+        return Response(
+            status_code=status.HTTP_304_NOT_MODIFIED,
+            headers={"ETag": etag, "Cache-Control": "public, max-age=300"},
+        )
+    return Response(
+        content=payload_bytes,
+        media_type="application/json",
+        headers={"ETag": etag, "Cache-Control": "public, max-age=300"},
+    )
 
 
 @router.get("/{job_id}/zones", response_model=GeoJSONFeatureCollection)
 async def get_job_zones(
     job_id: str,
+    request: Request,
     job_svc: JobService = Depends(get_job_service),
-) -> GeoJSONFeatureCollection:
+) -> Response:
     """Retrieve GeoJSON FeatureCollection of detected risk zones for a completed job."""
     job = job_svc.get_job(job_id)
     if job is None:
@@ -90,4 +105,15 @@ async def get_job_zones(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "ZONES_NOT_READY", "message": f"Zones for '{job_id}' not ready"},
         )
-    return zones
+    payload_bytes = zones.model_dump_json().encode("utf-8")
+    etag = compute_etag(payload_bytes)
+    if etag_matches(request.headers.get("if-none-match"), etag):
+        return Response(
+            status_code=status.HTTP_304_NOT_MODIFIED,
+            headers={"ETag": etag, "Cache-Control": "public, max-age=300"},
+        )
+    return Response(
+        content=payload_bytes,
+        media_type="application/json",
+        headers={"ETag": etag, "Cache-Control": "public, max-age=300"},
+    )

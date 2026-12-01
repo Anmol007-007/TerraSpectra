@@ -79,6 +79,88 @@ export const handlers = [
     });
   }),
 
+  http.get(`${BASE}/v1/scenes/:sceneId/timeline`, ({ params }) => {
+    const sceneId = String(params.sceneId ?? "farm_001");
+    return HttpResponse.json({
+      scene_id: sceneId,
+      farm_id: "farm_001",
+      points: [
+        {
+          date: "2026-04-27",
+          scene_id: sceneId,
+          mean_health: 0.94,
+          mean_ndvi: 0.78,
+          mean_risk: 0.08,
+          acres_at_risk: 0.4,
+          cloud_cover: 0.02,
+          chlorophyll_index: 0.89,
+          pri: 0.04,
+          water_stress: 0.11,
+        },
+        {
+          date: "2026-05-04",
+          scene_id: sceneId,
+          mean_health: 0.91,
+          mean_ndvi: 0.75,
+          mean_risk: 0.12,
+          acres_at_risk: 0.9,
+          cloud_cover: 0.05,
+          chlorophyll_index: 0.85,
+          pri: 0.02,
+          water_stress: 0.15,
+        },
+        {
+          date: "2026-05-11",
+          scene_id: sceneId,
+          mean_health: 0.86,
+          mean_ndvi: 0.7,
+          mean_risk: 0.24,
+          acres_at_risk: 1.8,
+          cloud_cover: 0.01,
+          chlorophyll_index: 0.79,
+          pri: -0.01,
+          water_stress: 0.22,
+        },
+        {
+          date: "2026-05-18",
+          scene_id: sceneId,
+          mean_health: 0.78,
+          mean_ndvi: 0.63,
+          mean_risk: 0.42,
+          acres_at_risk: 3.1,
+          cloud_cover: 0.08,
+          chlorophyll_index: 0.71,
+          pri: -0.04,
+          water_stress: 0.31,
+        },
+        {
+          date: "2026-05-25",
+          scene_id: sceneId,
+          mean_health: 0.71,
+          mean_ndvi: 0.57,
+          mean_risk: 0.65,
+          acres_at_risk: 4.4,
+          cloud_cover: 0.03,
+          chlorophyll_index: 0.63,
+          pri: -0.07,
+          water_stress: 0.42,
+        },
+        {
+          date: "2026-06-01",
+          scene_id: sceneId,
+          mean_health: 0.64,
+          mean_ndvi: 0.51,
+          mean_risk: 0.82,
+          acres_at_risk: 5.1,
+          cloud_cover: 0.01,
+          chlorophyll_index: 0.55,
+          pri: -0.1,
+          water_stress: 0.53,
+        },
+      ],
+    });
+  }),
+
   http.post(`${BASE}/v1/predict`, async ({ request }) => {
     const body = (await request.json()) as { scene_id: string };
     pollCount = 0;
