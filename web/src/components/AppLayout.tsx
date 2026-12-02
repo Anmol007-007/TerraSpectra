@@ -16,11 +16,18 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#0b132b] text-slate-100">
       <Header />
-      <div className="flex flex-1 overflow-hidden relative">
+      <div className="flex flex-1 flex-col md:flex-row overflow-hidden relative">
         <Sidebar />
-        <main className="flex-1 relative flex flex-col overflow-hidden">
-          <div className="flex-1 relative">{children}</div>
-          {bottomBar && <div className="h-20 border-t border-[#3a506b] bg-[#141d36]">{bottomBar}</div>}
+        <main
+          aria-label="3D Hyperspectral Risk Map Viewport"
+          className="flex-1 relative flex flex-col overflow-hidden min-h-0 min-w-0"
+        >
+          <div className="flex-1 relative min-h-0">{children}</div>
+          {bottomBar && (
+            <div className="min-h-[5rem] border-t border-[#3a506b] bg-[#141d36]">
+              {bottomBar}
+            </div>
+          )}
         </main>
         {rightPanel}
       </div>

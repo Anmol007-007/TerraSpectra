@@ -20,22 +20,24 @@ def generate_demo_risk_map(shape: tuple[int, int] = (67, 67)) -> np.ndarray:
     rng = np.random.default_rng(42)
     risk_map = rng.uniform(0.05, 0.25, size=shape).astype(np.float32)
 
-    # Inject 5-acre primary hotspot (~22-23 pixels with risk > 0.85)
-    r_center, c_center = 34, 34
-    for r in range(shape[0]):
-        for c in range(shape[1]):
-            # Elliptical distance yielding ~22-23 pixels
-            d = ((r - r_center) ** 2) / 7.5 + ((c - c_center) ** 2) / 7.2
-            if d <= 1.0:
-                risk_map[r, c] = float(rng.uniform(0.88, 0.96))
-            elif d <= 1.8:
-                risk_map[r, c] = max(risk_map[r, c], float(rng.uniform(0.35, 0.52)))
+    # Vectorized 5-acre primary hotspot (~22-23 pixels with risk > 0.85)
+    r_grid, c_grid = np.ogrid[: shape[0], : shape[1]]
+    dist_primary = ((r_grid - 34) ** 2) / 7.5 + ((c_grid - 34) ** 2) / 7.2
+    primary_mask = dist_primary <= 1.0
+    halo_mask = (dist_primary > 1.0) & (dist_primary <= 1.8)
+    risk_map[primary_mask] = rng.uniform(0.88, 0.96, size=int(np.sum(primary_mask))).astype(
+        np.float32
+    )
+    halo_vals = rng.uniform(0.35, 0.52, size=int(np.sum(halo_mask))).astype(np.float32)
+    risk_map[halo_mask] = np.maximum(risk_map[halo_mask], halo_vals)
 
-    # Inject smaller 1.5-acre secondary cluster (~7 pixels)
-    for r in range(12, 15):
-        for c in range(50, 53):
-            if (r - 13) ** 2 + (c - 51) ** 2 <= 1.5:
-                risk_map[r, c] = float(rng.uniform(0.70, 0.82))
+    # Vectorized 1.5-acre secondary cluster (~7 pixels)
+    if shape[0] > 14 and shape[1] > 52:
+        sub_r = np.arange(12, 15)[:, None]
+        sub_c = np.arange(50, 53)[None, :]
+        sec_mask = (sub_r - 13) ** 2 + (sub_c - 51) ** 2 <= 1.5
+        sec_vals = rng.uniform(0.70, 0.82, size=int(np.sum(sec_mask))).astype(np.float32)
+        risk_map[12:15, 50:53][sec_mask] = sec_vals
 
     return risk_map
 
@@ -93,7 +95,9 @@ def extract_zones_cmd(
     """Extract contiguous pre-symptomatic blight risk zones as GeoJSON polygons."""
     click.echo("TerraSpectra Risk Zone Extractor")
 
-    if input_raster is not None and input_raster.exists() and not demo:
+    if input_raster is not None and not demo:
+        if not input_raster.exists():
+            raise click.ClickException(f"Input raster not found: {input_raster}")
         click.echo(f"Loading raster from {input_raster}...")
         if input_raster.suffix == ".npy":
             risk_map = np.load(input_raster)

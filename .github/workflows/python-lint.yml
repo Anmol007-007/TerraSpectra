@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install deps
-        run: pip install -e ".[dev,geo]"
+        run: pip install -e ".[dev,geo,ml]"
       - name: mypy
         run: mypy src/terraspectra
 

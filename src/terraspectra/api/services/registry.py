@@ -50,6 +50,7 @@ class ModelRegistryService:
         self._models: dict[str, LoadedModelEntry] = {}
         self._default_model_id: str = "hybrid_cnn_vit_v1"
         self._device: torch.device = torch.device("cpu")
+        self._models_dir: Path | None = None
 
     @property
     def device(self) -> torch.device:
@@ -61,11 +62,21 @@ class ModelRegistryService:
         models_dir: Path | None = None,
         device_pref: str | None = None,
         run_warmup: bool = True,
+        force: bool = False,
     ) -> None:
         """Load models/checkpoints at application startup and optionally run warmup."""
         with self._lock:
-            self._device = torch.device(select_device(device_pref or settings.device))
+            target_device = torch.device(select_device(device_pref or settings.device))
             target_dir = models_dir or settings.models_dir
+            if (
+                not force
+                and self._models
+                and self._device == target_device
+                and self._models_dir == target_dir
+            ):
+                return
+            self._device = target_device
+            self._models_dir = target_dir
 
             # 1. Load primary HybridCNNViT model
             hybrid_cfg = HybridConfig(depth=32, patch_size=11, num_classes=3)

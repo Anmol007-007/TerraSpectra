@@ -1,7 +1,9 @@
 # TerraSpectra — Hyperspectral Crop Disease Forecasting
 
-![Release](https://img.shields.io/badge/Release-v0.1.0-blue.svg)
-![CI](https://github.com/Anmol007-007/TerraSpectra/actions/workflows/python-tests.yml/badge.svg)
+![Release](https://img.shields.io/badge/Release-v0.3.0-blue.svg)
+![Python Tests](https://github.com/Anmol007-007/TerraSpectra/actions/workflows/python-tests.yml/badge.svg)
+![Python Lint](https://github.com/Anmol007-007/TerraSpectra/actions/workflows/python-lint.yml/badge.svg)
+![Web CI](https://github.com/Anmol007-007/TerraSpectra/actions/workflows/web-ci.yml/badge.svg)
 ![Coverage](https://codecov.io/gh/Anmol007-007/TerraSpectra/branch/main/graph/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
