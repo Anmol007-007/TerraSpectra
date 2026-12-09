@@ -4,6 +4,20 @@ All notable changes to TerraSpectra will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-09
+
+### Production Release (Weeks 1–4 Complete)
+
+#### Added
+- **Production Async Job Engine**: `JobStore` interface, `InMemoryJobStore`, `SQLiteJobStore`, `WorkerPoolExecutor`, strict state transitions, per-tile progress, timeouts, cancellation, and finished job cleanup.
+- **Caching & Streaming**: Deterministic SHA-256 cache keys, `DiskResultCache` with TTL & scene invalidation, HTTP `ETag` (`304 Not Modified`), `GZipMiddleware`, and HTTP `Range` (`206 Partial Content`) raster streaming.
+- **Security & Observability**: Optional `X-API-Key` / Bearer auth, per-IP sliding-window rate limiting (`429` + `Retry-After`), upload size/MIME/extension/path-traversal guards, tightened CORS, Prometheus `/metrics` endpoint with CUDA GPU gauges, and structured JSON logging with rotation.
+- **Frontend Timeline Progression & Compare Mode**: `SpectralHealthChart` with map scrubber sync, `ProgressionStatsCard` with trend arrows, `CompareOverlay` (side-by-side & before/after swipe), loop playback, in-memory frame cache, `React.lazy` code splitting, and `ErrorBoundary` hardening.
+- **Containerization, CI/CD & E2E**: CPU & CUDA Dockerfiles, Nginx reverse proxy, `docker-compose.yml` (`gpu` profile + healthchecks), Python `3.11`/`3.12` CI matrix, tag-based release workflow, Dependabot, Playwright E2E specs, and Locust load tests.
+- **One-Command Demo & Documentation**: `make demo` (`scripts/run_demo.py`), complete documentation suite, Model Card, and Final Review sign-off.
+
+---
+
 ## [0.2.0] - 2026-11-24
 
 ### End of Week 3 Release (Forecasting, Evaluation, Calibration & Analytics Polish)

@@ -1,41 +1,38 @@
-# TerraSpectra — Hyperspectral Crop Disease Forecasting
+# TerraSpectra — Hyperspectral Crop Disease Forecasting (`v1.0.0`)
 
-![Release](https://img.shields.io/badge/Release-v0.3.0-blue.svg)
+![Release](https://img.shields.io/badge/Release-v1.0.0-blue.svg)
 ![Python Tests](https://github.com/Anmol007-007/TerraSpectra/actions/workflows/python-tests.yml/badge.svg)
 ![Python Lint](https://github.com/Anmol007-007/TerraSpectra/actions/workflows/python-lint.yml/badge.svg)
 ![Web CI](https://github.com/Anmol007-007/TerraSpectra/actions/workflows/web-ci.yml/badge.svg)
 ![Coverage](https://codecov.io/gh/Anmol007-007/TerraSpectra/branch/main/graph/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-TerraSpectra ingests hyperspectral satellite data cubes (200+ bands), runs a **3D-CNN + Vision Transformer hybrid** (PyTorch) that detects subtle chlorophyll and chemical changes, and **forecasts fungal blight ~3 weeks (21 days) before visible symptoms**. Results are served through a **FastAPI** inference API that tiles huge rasters on GPU and displayed in a **React + Deck.gl + Mapbox** 3D GIS dashboard with a red 5-acre risk zone on a 1,000-acre farm, analytics sidebar, and a historical timeline slider.
+**TerraSpectra** ingests 224-band hyperspectral satellite data cubes (`400–2500 nm`), runs a **3D-CNN + Vision Transformer (`HybridCNNViT`)** in PyTorch to detect subtle chlorophyll, PRI, and leaf-water changes, and **forecasts fungal blight 21 days before visible symptoms**. Predictions are served via an async **FastAPI** raster-tiling API and visualized on a **React 18 + Deck.gl 9 + Mapbox GL** 3D GIS dashboard highlighting a 5-acre risk hotspot on a 1,000-acre farm.
 
 ---
 
-## Mid-Project Status (v0.1.0 Milestone)
+## Key Capabilities
 
-- **Memory Extraction Audit**: Proven memory safety under the strict 2.0 GB RAM budget via out-of-core memory-mapped raster streaming ($2048 \times 2048 \times 224$ multi-gigabyte cubes operated with $< 185$ MB active RSS).
-- **GIS Coordinate Precision**: Sub-pixel affine alignment ($\le 0.5$ pixel / $< 15$m ground distance) across 5 canonical Ground Control Points (GCPs).
-- **Disease Forecasting Model**: 3D volumetric convolutions with Squeeze-and-Excitation (SE) spectral attention, residual skip connections, and Focal Loss class imbalance mitigation.
-- **3D GIS Dashboard**: Deck.gl 9 + Mapbox GL interactive viewer with 30m GSD pixel inspection, real-time coordinate HUD, and 3D terrain pitch.
+- **Geospatial Data Pipeline (`src/terraspectra/data/`)**: Out-of-core windowed GeoTIFF/HDF5/`memmap` streaming (`< 185 MB` RSS on `2048×2048×224` cubes), atmospheric water-vapor band removal, Welford online normalization, and Incremental PCA (`224 → 32` channels).
+- **3D-CNN & ViT Hybrid (`src/terraspectra/models/`)**: Volumetric 3D convolutions with Squeeze-and-Excitation spectral attention + cross-band Vision Transformer self-attention, temperature-scaled calibration (`ECE = 0.028`), and Monte Carlo Dropout uncertainty.
+- **Production FastAPI Inference (`src/terraspectra/api/`)**: Overlapping Hann-windowed raster tiling with GPU OOM backoff, `InMemoryJobStore`/`SQLiteJobStore`, `DiskResultCache` with TTL & ETag (`304`), HTTP `Range` (`206`) raster streaming, API key auth, rate limiting, and `/metrics` Prometheus exposition.
+- **3D GIS Dashboard (`web/`)**: Deck.gl 9 + Mapbox GL 3D terrain, 30 m GSD pixel inspector, Risk Zones GeoJSON overlay, Spectral Health Progression chart, and Side-by-Side / Swipe compare mode.
 
 ---
 
-## Architecture Flow
+## Architecture
 
 ```text
-[Hyperspectral Cube: 224 Bands]
+[Hyperspectral Cube: 224 Bands (400-2500 nm)]
         │
-        ▼ (Windowed I/O & Memory-Mapped Streaming)
-[Preprocessing: Bad Band Removal + Welford Normalization + Incremental PCA-32]
+        ▼  Windowed I/O + Bad-Band Removal + Welford + PCA-32
+[3D Volumetric Patches: 1 × 32 × 11 × 11]
         │
-        ▼ (3D Volumetric Patch Extraction: 32 x 11 x 11)
-[3D-CNN & SE Spectral Attention Backbone]
+        ▼  HybridCNNViT (3D-CNN + Spectral ViT + MC Dropout)
+[Tiled Hann-Windowed Inference + Risk Zone Extraction]
         │
-        ▼ (21-Day Pre-Symptomatic Blight Probability)
-[FastAPI GPU Tiling & Inference Service]
-        │
-        ▼ (Deck.gl 9 + Mapbox GL 3D Visualization)
-[Farmer Action: Target 5-Acre Risk Zone on 1,000-Acre Farm]
+        ▼  FastAPI (/v1/predict, /v1/jobs/{id}, /v1/scenes/{id}/timeline)
+[React + Deck.gl 9 + Mapbox GL 3D GIS Dashboard]
 ```
 
 ---
@@ -43,49 +40,41 @@ TerraSpectra ingests hyperspectral satellite data cubes (200+ bands), runs a **3
 ## Quick Start
 
 ```bash
-# 1. Clone
+# 1. Clone & enter repository
 git clone https://github.com/Anmol007-007/TerraSpectra.git
 cd TerraSpectra
 
-# 2. Create virtual environment (Python 3.11 required)
+# 2. Install Python package (Python 3.11+)
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
-
-# 3. Install all dependencies
 make install
 
-# 4. Generate synthetic data
-make synth
+# 3. Run offline 1,000-acre demo (generates scene, extracts 5-acre hotspot, verifies API)
+make demo
 
-# 5. Train the model
-make train
-
-# 6. Start the API server
-make serve
-
-# 7. In a separate terminal, start the web dashboard
-make web-dev
+# 4. Start API & Web Dashboard
+make serve    # http://localhost:8000 (docs at /docs)
+make web-dev  # http://localhost:5173
 ```
 
 ---
 
-## Modules
+## Documentation Index
 
-| # | Module | Stack | Location |
-|---|--------|-------|----------|
-| 1 | Geospatial Data Pipeline | Python, Rasterio, GDAL, h5py, scikit-learn (PCA) | `src/terraspectra/data/` |
-| 2 | 3D-CNN & ViT Hybrid Model | PyTorch | `src/terraspectra/models/`, `training/` |
-| 3 | Inference API with Tiling | FastAPI, uvicorn, pydantic v2 | `src/terraspectra/api/` |
-| 4 | GIS Dashboard | React 18, TypeScript, Vite, Deck.gl 9, Mapbox GL | `web/` |
-
----
-
-## Contributing
-
-Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on code style, testing, and pull requests.
+| Guide | Description |
+|---|---|
+| [Quickstart](docs/QUICKSTART.md) | 5-minute offline setup and demo verification |
+| [Architecture & Specs](docs/02_ARCHITECTURE.md) | System diagrams, data flow, and module specs (`docs/01`–`10`) |
+| [API Reference](docs/07_API_SPEC.md) & [Job Lifecycle](docs/JOB_LIFECYCLE.md) | REST endpoints, result contract, async job state machine |
+| [Compare Mode](docs/COMPARE_MODE.md) | Side-by-side and before/after swipe timeline analysis |
+| [Testing Guide](docs/TESTING_GUIDE.md) | Pytest markers, Vitest, and Playwright E2E |
+| [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) | Docker CPU/CUDA, Compose, Nginx, and CI/CD |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) & [FAQ](docs/FAQ.md) | Common issues, WebGL/GDAL fallbacks, and answers |
+| [Glossary](docs/GLOSSARY.md), [References](docs/REFERENCES.md), [Licenses](docs/LICENSES.md) | Hyperspectral terminology, citations, and dependency licenses |
+| [Final Review](docs/FINAL_REVIEW.md) & [Model Card](docs/MODEL_CARD.md) | Infotact deliverable sign-off, benchmarks, and model card |
 
 ---
 
 ## License
 
-[MIT](LICENSE) (c) 2026 TerraSpectra Contributors
+[MIT](LICENSE) © 2026 TerraSpectra Contributors. See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.

@@ -1,7 +1,7 @@
 # Default system configuration for TerraSpectra
 project:
   name: "terraspectra"
-  version: "0.1.0"
+  version: "1.0.0"
   description: "Hyperspectral Crop Disease Forecasting"
 
 system:

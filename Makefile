@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test test-fast synth preprocess train evaluate serve audit-memory web-dev web-test docker-up help
+.PHONY: install lint format typecheck test test-fast synth preprocess train evaluate serve audit-memory web-dev web-test docker-up demo help
 
 PYTHON := python
 SRC := src/terraspectra
@@ -55,3 +55,6 @@ web-test:  ## Run frontend tests
 
 docker-up:  ## Start all services via docker-compose
 	docker-compose up --build
+
+demo:  ## Run offline 1,000-acre 5-acre hotspot end-to-end demo
+	$(PYTHON) scripts/run_demo.py

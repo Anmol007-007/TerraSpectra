@@ -17,8 +17,8 @@ This document tracks identified technical debt, hardware constraints, and planne
   - **Status:** Resolved in Day 8.
 
 - **Issue:** Vision Transformer (ViT) spatial attention block not yet wired into the 3D-CNN backbone.
-  - **Planned:** Week 3 (Days 11–15) incorporates 3D-CNN + ViT hybrid attention layers.
-  - **Status:** Scheduled for Week 3.
+  - **Resolved:** Week 3 integrated `SpectralViT` + `HybridCNNViT` cross-band self-attention.
+  - **Status:** Resolved in Week 3.
 
 ## 3. Frontend & Map Rendering
 - **Issue:** WebGL context in headless test environments (jsdom) does not render hardware-accelerated Mapbox canvases.
