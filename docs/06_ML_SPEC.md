@@ -40,5 +40,4 @@ Temperature scaling, reliability diagram, MC-dropout uncertainty map.
 ## Export
 `state_dict` + `model_card.md` + `config.yaml` + `version.txt`; optional TorchScript/ONNX.
 
-
 <!-- ML specification verified: Hybrid 3D-CNN + ViT -->

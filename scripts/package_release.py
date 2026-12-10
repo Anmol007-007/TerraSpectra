@@ -28,7 +28,7 @@ def generate_checksums(out_dir: Path | None = None) -> Path:
         Path("CHANGELOG.md"),
         Path("README.md"),
         Path("docs/MODEL_CARD.md"),
-        Path("docs/RELEASE_NOTES_v1.0.0.md"),
+        Path("docs/FINAL_REVIEW.md"),
         Path("docker-compose.yml"),
     ]
     lines: list[str] = []

@@ -6,19 +6,15 @@ import argparse
 import logging
 from datetime import date
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 
-from terraspectra.data.dataset import custom_collate_fn
 from terraspectra.data.temporal import (
-    DEFAULT_HORIZONS,
     TemporalHyperspectralDataset,
     TemporalPatchSpec,
-    temporal_split_by_dates,
 )
 from terraspectra.models.hybrid import HybridConfig
 from terraspectra.models.temporal import SpatialSpectralTemporalHybrid, TemporalConfig

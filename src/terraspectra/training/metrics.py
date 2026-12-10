@@ -187,7 +187,7 @@ class MultiTaskMetricCollection:
     def update(
         self,
         outputs: dict[str, Tensor],
-        targets: Union[Tensor, dict[str, Tensor]],
+        targets: Tensor | dict[str, Tensor],
     ) -> None:
         """Update all task metrics."""
         if isinstance(targets, Tensor):
@@ -223,7 +223,17 @@ def precision_recall_f1(preds: Tensor, targets: Tensor, num_classes: int = 3) ->
     """Compute precision, recall, and F1 across all classes."""
     metrics = MetricCollection(num_classes=num_classes)
     metrics.update(preds, targets)
-    return metrics.compute()
+    res = metrics.compute()
+    res["per_class"] = {
+        name: {
+            "precision": res[f"precision_{name}"],
+            "recall": res[f"recall_{name}"],
+            "f1": res[f"f1_{name}"],
+            "iou": res[f"iou_{name}"],
+        }
+        for name in metrics.class_names
+    }
+    return res
 
 
 def macro_f1(preds: Tensor, targets: Tensor, num_classes: int = 3) -> float:

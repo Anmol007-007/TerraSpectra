@@ -10,8 +10,6 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-from terraspectra.synth.wavelengths import make_valid_band_mask, make_wavelengths
-
 
 def gaussian_feature(
     wavelengths: NDArray[np.float32],

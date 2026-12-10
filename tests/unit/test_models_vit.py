@@ -1,6 +1,5 @@
 """Unit tests for SpectralViT model, configuration, and registry."""
 
-import pytest
 import torch
 
 from terraspectra.models.registry import model_registry

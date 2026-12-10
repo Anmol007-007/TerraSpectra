@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-import numpy as np
 
 from terraspectra.core.constants import ACRES_PER_M2, GSD_M
 from terraspectra.core.paths import ensure_dir

@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 import torch
-import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from terraspectra.models.cnn3d import CNN3DClassifier, CNN3DConfig
@@ -19,7 +18,6 @@ from terraspectra.training.losses import (
     compute_class_weights,
 )
 from terraspectra.training.metrics import (
-    ConfusionMatrix,
     MetricCollection,
     macro_f1,
     mean_iou,

@@ -5,17 +5,15 @@ from __future__ import annotations
 import json
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Iterator
 
 import numpy as np
 from numpy.typing import NDArray
 
 from terraspectra.core.constants import DEFAULT_CRS, GSD_M, NODATA
 from terraspectra.core.errors import (
-    CorruptRasterError,
     DataError,
     EmptyRasterError,
-    InvalidCRSError,
     SceneNotFoundError,
 )
 from terraspectra.core.schemas import GeoBounds, SceneMetadata

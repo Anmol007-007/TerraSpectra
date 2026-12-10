@@ -8,11 +8,23 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  sceneId = "farm_001",
+  sceneId,
   onRunPrediction,
   isRunning = false,
 }) => {
-  const { toggleSidebar } = useUiStore();
+  const { toggleSidebar, selectedSceneId, setAnalyticsOpen, setActiveTab } = useUiStore();
+  const activeScene = sceneId ?? selectedSceneId;
+
+  const handleRunForecast = () => {
+    if (onRunPrediction) {
+      onRunPrediction();
+      return;
+    }
+    setAnalyticsOpen(true);
+    setActiveTab("overview");
+    const btn = document.querySelector<HTMLButtonElement>('[data-testid="run-prediction-btn"]');
+    btn?.click();
+  };
 
   return (
     <header className="h-14 bg-[#1c2541] border-b border-[#3a506b] px-4 flex items-center justify-between z-10">
@@ -32,11 +44,11 @@ export const Header: React.FC<HeaderProps> = ({
 
       <div className="flex items-center space-x-4">
         <div className="text-xs text-slate-400">
-          Scene: <span className="text-slate-200 font-mono">{sceneId}</span>
+          Scene: <span className="text-slate-200 font-mono">{activeScene}</span>
         </div>
 
         <button
-          onClick={onRunPrediction}
+          onClick={handleRunForecast}
           disabled={isRunning}
           className={`px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider transition-colors ${
             isRunning

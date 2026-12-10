@@ -1,8 +1,6 @@
 """Unit tests for Multi-Head Attention and Transformer Encoder."""
 
-import pytest
 import torch
-import torch.nn as nn
 
 from terraspectra.models.attention import (
     DropPath,

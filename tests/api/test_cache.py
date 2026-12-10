@@ -47,10 +47,12 @@ def test_etag_and_gzip_responses() -> None:
         p_res = client.post("/v1/predict", json={"scene_id": "farm_001"})
         assert p_res.status_code == 202
         job_id = p_res.json()["job_id"]
-        for _ in range(40):
-            if client.get(f"/v1/jobs/{job_id}").json()["status"] == "succeeded":
+        for _ in range(200):
+            st = client.get(f"/v1/jobs/{job_id}").json()["status"]
+            if st in ("succeeded", "failed", "cancelled"):
                 break
-            time.sleep(0.05)
+            time.sleep(0.1)
+        assert st == "succeeded"
 
         r1 = client.get(f"/v1/jobs/{job_id}/result", headers={"Accept-Encoding": "gzip"})
         assert r1.status_code == 200

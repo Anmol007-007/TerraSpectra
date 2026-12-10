@@ -32,7 +32,7 @@ export function createRiskZoneLayers(options: RiskZoneLayerOptions = {}): Layer[
 
   // Filter features based on minimum risk threshold
   const rawFeatures: RiskZoneFeature[] =
-    "features" in data ? (data.features as RiskZoneFeature[]) : (data as RiskZoneFeature[]);
+    "features" in data ? data.features : data;
   const filteredFeatures = rawFeatures.filter(
     (f) => f.properties.max_risk >= minRiskThreshold
   );

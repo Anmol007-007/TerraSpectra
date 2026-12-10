@@ -9,7 +9,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, Tuple, Union
 
-import torch
 import torch.nn as nn
 from torch import Tensor
 

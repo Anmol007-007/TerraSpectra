@@ -6,7 +6,6 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-import pytest
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
@@ -16,7 +15,6 @@ from terraspectra.training.ema import ModelEMA
 from terraspectra.training.evaluate import (
     compute_spectral_signatures,
     generate_evaluation_report,
-    save_prediction_geotiff,
     windowed_scene_predict,
 )
 from terraspectra.training.lr_finder import LRRangeFinder

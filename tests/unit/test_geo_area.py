@@ -9,7 +9,6 @@ from terraspectra.geo.area import (
     acres_to_pixels,
     m2_to_acres,
     pixels_to_acres,
-    pixels_to_m2,
 )
 
 

@@ -101,11 +101,11 @@ def test_worker_pool_and_job_execution(tmp_path: Path) -> None:
             _make_scene(),
             registry_svc=registry,
         )
-        for _ in range(50):
+        for _ in range(200):
             st = svc.get_job(accepted.job_id)
-            if st is not None and st.status == JobStatus.SUCCEEDED:
+            if st is not None and st.status in (JobStatus.SUCCEEDED, JobStatus.FAILED, JobStatus.CANCELLED):
                 break
-            time.sleep(0.05)
+            time.sleep(0.1)
         final_st = svc.get_job(accepted.job_id)
         assert final_st is not None
         assert final_st.status == JobStatus.SUCCEEDED

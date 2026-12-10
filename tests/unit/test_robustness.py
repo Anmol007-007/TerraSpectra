@@ -1,7 +1,6 @@
 """Unit tests for model robustness and perturbation harness."""
 
 import numpy as np
-import pytest
 import torch
 import torch.nn as nn
 

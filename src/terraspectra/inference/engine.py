@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +25,6 @@ from terraspectra.inference.batching import (
 from terraspectra.inference.stitch import MemmapTileStitcher, TileStitcher
 from terraspectra.inference.tiling import (
     TileIndex,
-    TileSpec,
     TilingConfig,
     generate_tile_grid,
 )

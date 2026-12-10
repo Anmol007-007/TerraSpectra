@@ -1,6 +1,5 @@
 """Smoke tests for HybridCNNViT training loop and two-stage schedule."""
 
-import pytest
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 

@@ -9,7 +9,6 @@ from pathlib import Path
 
 from terraspectra.core.schemas import AblationConfig, AblationModelType
 from terraspectra.experiments.ablation import (
-    aggregate_ablation_results,
     generate_ablation_markdown_table,
     plot_ablation_comparison,
     run_single_ablation,

@@ -5,14 +5,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from terraspectra.synth.cube import compose_cube, generate_time_series
+from terraspectra.synth.cube import compose_cube
 from terraspectra.synth.fields import (
     inject_disease_hotspot,
-    make_dem_and_shading,
     make_farm_mask,
-    make_soil_spectrum,
 )
-from terraspectra.synth.leaf import gaussian_feature, simulate_healthy_leaf
+from terraspectra.synth.leaf import simulate_healthy_leaf
 from terraspectra.synth.stress import (
     VISIBLE_SYMPTOM_THRESHOLD,
     apply_stress_to_spectrum,

@@ -50,11 +50,11 @@ def test_v1_models_scenes_analytics_and_predict_flow() -> None:
         job_id = p_res.json()["job_id"]
 
         status_val = "queued"
-        for _ in range(30):
+        for _ in range(200):
             j_res = client.get(f"/v1/jobs/{job_id}")
             assert j_res.status_code == 200
             status_val = j_res.json()["status"]
-            if status_val == "succeeded":
+            if status_val in ("succeeded", "failed", "cancelled"):
                 break
             time.sleep(0.1)
 

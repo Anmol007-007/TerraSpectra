@@ -17,7 +17,7 @@ export const Sidebar: React.FC = () => {
           GIS Layers & Analysis
         </h2>
         <span className="text-[10px] text-[#5bc0be] bg-[#0b132b] px-2 py-0.5 rounded border border-[#3a506b]">
-          v0.1.0
+          v1.0.0
         </span>
       </div>
 

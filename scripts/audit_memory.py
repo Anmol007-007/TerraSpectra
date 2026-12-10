@@ -7,9 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-import numpy as np
 import torch
-import torch.nn as nn
 
 # Ensure src is on path
 src_dir = Path(__file__).resolve().parent.parent / "src"
@@ -18,14 +16,13 @@ if str(src_dir) not in sys.path:
 
 from terraspectra.core.console import console
 from terraspectra.core.device import select_device
-from terraspectra.data.memmap import create_memmap_cube, open_memmap_cube
+from terraspectra.data.memmap import create_memmap_cube
 from terraspectra.models.cnn3d import CNN3DClassifier, CNN3DConfig, count_parameters
 from terraspectra.training.losses import FocalLoss
 from terraspectra.training.profiling import (
     compute_tensor_bytes,
     estimate_max_batch_size,
     get_cpu_rss_mb,
-    get_cuda_memory_stats,
     profile_forward_backward,
     write_profiling_report,
 )

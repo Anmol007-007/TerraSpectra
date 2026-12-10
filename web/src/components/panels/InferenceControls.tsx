@@ -70,9 +70,16 @@ export const InferenceControls: React.FC<InferenceControlsProps> = ({
     }
   }, [polling.isSucceeded, polling.result, onPredictionComplete]);
 
+  const pollingErrorMsg =
+    typeof polling.error === "string"
+      ? polling.error
+      : polling.error instanceof Error
+        ? polling.error.message
+        : null;
+
   const combinedError =
     apiError ||
-    (polling.isFailed && polling.error instanceof Error ? polling.error.message : null) ||
+    (polling.isFailed ? pollingErrorMsg : null) ||
     (scenesQuery.isError && scenesQuery.error instanceof Error ? scenesQuery.error.message : null);
 
   const progressPct = Math.round((polling.jobStatus?.progress ?? 0) * 100);

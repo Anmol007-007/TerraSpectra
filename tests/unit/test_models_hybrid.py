@@ -1,6 +1,5 @@
 """Unit tests for Hybrid 3D-CNN + ViT (HybridCNNViT) architecture."""
 
-import pytest
 import torch
 
 from terraspectra.models.cnn3d import CNN3DClassifier, CNN3DConfig

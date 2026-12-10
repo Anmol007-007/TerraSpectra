@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from fastapi.responses import JSONResponse
 
 from terraspectra.api.deps import get_job_service
 from terraspectra.api.schemas import (

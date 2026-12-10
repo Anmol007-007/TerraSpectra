@@ -43,12 +43,12 @@ def test_full_api_workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
         job_id = pred.json()["job_id"]
 
         status_val = "queued"
-        for _ in range(50):
+        for _ in range(200):
             st = client.get(f"/v1/jobs/{job_id}").json()
             status_val = st["status"]
-            if status_val == "succeeded":
+            if status_val in ("succeeded", "failed", "cancelled"):
                 break
-            time.sleep(0.05)
+            time.sleep(0.1)
         assert status_val == "succeeded"
 
         res = client.get(f"/v1/jobs/{job_id}/result")

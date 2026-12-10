@@ -2,10 +2,10 @@
   "version": "1.0.0",
   "files": {
     "pyproject.toml": "05632c5a53b75391bcea94dfbce7f9d9db7ac4a439cdc4c857e243bd31fe6536",
-    "CHANGELOG.md": "7c19854129f138fc2274f3053fb5c724a0d9ee9ae37f5946cb5248377cdfa75c",
+    "CHANGELOG.md": "f1aed90c4162c76237cb8a53125ce293822664f2b96ce0d9e48774cf00ad5b5e",
     "README.md": "f6e481cf27e095c6b7c7dd60e9eeaaae8cd2b155283615261eb0b284633d111d",
     "docs/MODEL_CARD.md": "35281fe453d095c9746a56518b7650a9785fbe34847d6cac4d0661c6d82aa329",
-    "docs/RELEASE_NOTES_v1.0.0.md": "7f1ddb33561559564f289014c4032e525c46bab2ef2a3fe021a83e6a02bd5966",
+    "docs/FINAL_REVIEW.md": "570eeca0246b93d5204514a93577672c18707530e8654c69a68875059c42fe3c",
     "docker-compose.yml": "55f32861d30bab6bb65728943b92c91543d3c1c1cb18115adbecc189822b4f8c"
   }
 }

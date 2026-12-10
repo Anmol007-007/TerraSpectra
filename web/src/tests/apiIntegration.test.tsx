@@ -38,12 +38,12 @@ describe("API Integration (MSW + InferenceControls)", () => {
     );
 
     // Wait for SceneSelector and ModelSelector options from MSW
-    const sceneSelect = (await screen.findByTestId("scene-selector")) as HTMLSelectElement;
+    const sceneSelect = await screen.findByTestId<HTMLSelectElement>("scene-selector");
     await waitFor(() => {
       expect(sceneSelect.options.length).toBeGreaterThanOrEqual(2);
     });
 
-    const modelSelect = (await screen.findByTestId("model-selector")) as HTMLSelectElement;
+    const modelSelect = await screen.findByTestId<HTMLSelectElement>("model-selector");
     await waitFor(() => {
       expect(modelSelect.options.length).toBeGreaterThanOrEqual(2);
     });

@@ -9,9 +9,8 @@ Provides modular heads for:
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from typing import Sequence
 
-import torch
 import torch.nn as nn
 from torch import Tensor
 

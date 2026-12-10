@@ -14,4 +14,3 @@ describe("App", () => {
     expect(screen.getByText(/GIS Layers & Analysis/i)).toBeInTheDocument();
   });
 });
-

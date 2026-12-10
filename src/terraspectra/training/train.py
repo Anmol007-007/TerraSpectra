@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 from typing import Any, Optional
 
@@ -15,10 +14,9 @@ import yaml
 
 from terraspectra.core.console import console
 from terraspectra.core.device import select_device
-from terraspectra.core.paths import ensure_dir
 from terraspectra.core.seed import seed_everything
 from terraspectra.core.settings import settings
-from terraspectra.models.cnn3d import CNN3DClassifier, CNN3DConfig, count_parameters
+from terraspectra.models.cnn3d import CNN3DConfig, count_parameters
 from terraspectra.models.registry import model_registry
 from terraspectra.training.callbacks import EarlyStoppingCallback, ModelCheckpointCallback
 from terraspectra.training.ema import ModelEMA

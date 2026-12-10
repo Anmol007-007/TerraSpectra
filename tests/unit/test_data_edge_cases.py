@@ -8,7 +8,7 @@ import pytest
 
 from terraspectra.core.constants import NODATA
 from terraspectra.core.errors import EmptyRasterError
-from terraspectra.data.readers import GeoTiffReader, Hdf5Reader, is_nodata_window
+from terraspectra.data.readers import GeoTiffReader, is_nodata_window
 from terraspectra.data.windows import Window
 
 

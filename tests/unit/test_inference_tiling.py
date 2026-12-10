@@ -14,11 +14,9 @@ from terraspectra.inference.stitch import (
     write_stitched_geotiff,
 )
 from terraspectra.inference.tiling import (
-    TileSpec,
     TilingConfig,
     build_tile_batch,
     generate_tile_grid,
-    order_tiles,
     pad_tile_reflection,
     preprocess_tile,
     read_tile_window,

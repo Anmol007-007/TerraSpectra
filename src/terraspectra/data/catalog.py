@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 from terraspectra.core.paths import ensure_dir
 from terraspectra.core.schemas import SceneMetadata

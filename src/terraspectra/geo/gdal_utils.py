@@ -9,8 +9,6 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from terraspectra.core.constants import DEFAULT_CRS, GSD_M
-
 
 def gdalinfo_dict(file_path: str | Path) -> dict[str, Any]:
     """Inspect raster and return metadata dictionary similar to gdalinfo."""

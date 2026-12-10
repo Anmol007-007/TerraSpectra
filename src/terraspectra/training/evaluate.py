@@ -19,7 +19,6 @@ from terraspectra.core.device import select_device
 from terraspectra.core.paths import ensure_dir
 from terraspectra.core.settings import settings
 from terraspectra.models.cnn3d import CNN3DClassifier, CNN3DConfig
-from terraspectra.models.registry import model_registry
 from terraspectra.training.metrics import MetricCollection
 
 

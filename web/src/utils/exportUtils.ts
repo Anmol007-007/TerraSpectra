@@ -48,7 +48,7 @@ export function exportMapToPng(
   canvasSelector: string = "canvas.mapboxgl-canvas, .deck-canvas, canvas",
   filename: string = `terraspectra_map_${new Date().toISOString().slice(0, 10)}.png`
 ): void {
-  const canvas = document.querySelector(canvasSelector) as HTMLCanvasElement | null;
+  const canvas = document.querySelector<HTMLCanvasElement>(canvasSelector);
   if (!canvas) {
     console.warn("No WebGL map canvas found for PNG export.");
     return;

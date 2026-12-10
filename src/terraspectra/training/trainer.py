@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 from pathlib import Path
-from typing import Any, Callable, Optional, Sequence
+from typing import Any, Optional, Sequence
 
 import torch
 import torch.nn as nn
@@ -17,7 +17,7 @@ from torch.utils.data import DataLoader
 from terraspectra.core.device import select_device
 from terraspectra.training.callbacks import Callback
 from terraspectra.training.losses import FocalLoss, MultiTaskLoss
-from terraspectra.training.metrics import MetricCollection, MultiTaskMetricCollection
+from terraspectra.training.metrics import MetricCollection
 
 logger = logging.getLogger(__name__)
 

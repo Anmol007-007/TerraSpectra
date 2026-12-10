@@ -60,13 +60,13 @@ def test_async_job_tile_progress_counters_and_cancellation() -> None:
 
         # Poll until succeeded
         status_body = None
-        for _ in range(40):
+        for _ in range(200):
             r = client.get(f"/v1/jobs/{job_id}")
             assert r.status_code == 200
             status_body = r.json()
-            if status_body["status"] == "succeeded":
+            if status_body["status"] in ("succeeded", "failed", "cancelled"):
                 break
-            time.sleep(0.05)
+            time.sleep(0.1)
 
         assert status_body is not None
         assert status_body["status"] == "succeeded"

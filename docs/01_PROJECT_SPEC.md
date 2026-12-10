@@ -43,6 +43,5 @@ An agricultural analyst monitors a **1,000-acre farm** on the TerraSpectra dashb
 - Analytics shows acreage at risk and chemical anomalies; timeline slider animates history.
 - CI green; coverage >= 85% backend, >= 75% frontend.
 
-
 ## Review Status
 Fully reviewed against Infotact Solutions Project Document Vol. II.

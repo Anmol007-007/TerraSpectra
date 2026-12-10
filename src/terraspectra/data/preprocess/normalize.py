@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -133,7 +132,6 @@ def continuum_removal(
     wavelengths_nm: NDArray[np.float32],
 ) -> NDArray[np.float32]:
     """Continuum removal by normalizing to convex hull envelope per pixel."""
-    from scipy.spatial import ConvexHull
 
     b, h, w = cube.shape
     flat = cube.reshape(b, -1)  # [B, N]
